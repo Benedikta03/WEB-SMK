@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Monitoring System - Demo Preview</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .demo-banner {
+            background: #0F172A;
+            color: #FFFFFF;
+            border-bottom: 1px solid #E2E8F0;
+            padding: 12px 20px;
+            text-align: center;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .demo-banner a {
+            color: #0EA5E9;
+            text-decoration: underline;
+            margin-left: 8px;
+        }
+        .demo-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-banner">
+        <strong>DEMO MODE</strong> — Static preview with mock data
+        <span class="demo-badge">No server required</span>
+        <br><small>For full functionality: run <code>start_server.bat</code> then open <a href="http://localhost:8000" target="_blank">http://localhost:8000</a></small>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-left">
+                <h1>AP Monitoring School</h1>
+            </div>
+            <div class="status-badge" id="systemStatus"><span class="status-dot"></span>Demo Mode Active</div>
+        </header>
+
+        <div class="dashboard">
+            <div class="panel control-panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Control Panel</h2>
+                        <p class="panel-hint">Demo data only &mdash; no server required.</p>
+                    </div>
+                    <div class="last-update" id="lastUpdate">Last updated <span class="update-value" id="demoTime">-</span></div>
+                </div>
+                <div class="controls">
+                    <button type="button" onclick="refreshDemo()" id="refreshBtn" class="btn btn-primary">Refresh Demo Data</button>
+                    <button type="button" onclick="scanAllDemo()" id="scanBtn" class="btn btn-secondary">Simulate Scan All</button>
+                </div>
+            </div>
+
+            <div class="ap-grid" id="apGrid">
+                <!-- AP Cards rendered by JS -->
+            </div>
+        </div>
+
+        <div class="panel info-panel" style="margin-top: var(--space-5);">
+            <h2>How to Connect (Real Setup)</h2>
+            <ul>
+                <li><strong>MikroTik Router:</strong> Use API token for authentication (port 8728)</li>
+                <li><strong>Unifi Controller:</strong> Connect via REST API (port 8443)</li>
+                <li>APs are checked every 30 seconds automatically</li>
+                <li>Edit <code>config.php</code> with your real credentials</li>
+            </ul>
+        </div>
+
+        <div class="panel info-panel" style="margin-top: var(--space-5);">
+            <h2>Running the Full Version</h2>
+            <ol style="text-align: left; max-width: 600px; margin: 0 auto;">
+                <li>Install PHP (if not installed): <code>winget install PHP.PHP</code></li>
+                <li>Double-click <strong>start_server.bat</strong> OR run: <code>php -S localhost:8000 -t .</code></li>
+                <li>Open <a href="http://localhost:8000" target="_blank">http://localhost:8000</a> in Chrome</li>
+                <li>Configure <code>config.php</code> with your MikroTik/Unifi credentials</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // Mock AP data with varied statuses for demo
+        const mockAPs = [
+            { name: 'Lantai 1 - Lobby', location: 'Main Building', ip: '192.168.1.100', mac: '00:1A:2B:3C:4D:5E', site: 'Main', status: 'online', responseTime: '12ms' },
+            { name: 'Lantai 2 - Kelas', location: 'Main Building', ip: '192.168.1.101', mac: '00:1A:2B:3C:4D:5F', site: 'Main', status: 'online', responseTime: '8ms' },
+            { name: 'Lab Computer', location: 'Building A', ip: '192.168.1.102', mac: '00:1A:2B:3C:4D:60', site: 'Building A', status: 'offline', responseTime: 'N/A' },
+            { name: 'Library', location: 'Main Building', ip: '192.168.1.103', mac: '00:1A:2B:3C:4D:61', site: 'Main', status: 'online', responseTime: '15ms' },
+            { name: 'Canteen', location: 'Ground Floor', ip: '192.168.1.104', mac: '00:1A:2B:3C:4D:62', site: 'Ground Floor', status: 'maintenance', responseTime: 'N/A' },
+            { name: 'Admin Office', location: 'Service Building', ip: '192.168.1.105', mac: '00:1A:2B:3C:4D:63', site: 'Service Building', status: 'online', responseTime: '5ms' },
+            { name: 'Staff Room', location: 'Staff Building', ip: '192.168.1.106', mac: '00:1A:2B:3C:4D:64', site: 'Staff Building', status: 'offline', responseTime: 'N/A' },
+            { name: 'Garage', location: 'Back Area', ip: '192.168.1.107', mac: '00:1A:2B:3C:4D:65', site: 'Back Area', status: 'online', responseTime: '22ms' }
+        ];
+
+        function formatStatus(status) {
+            const map = { 'online': '✅ Online', 'offline': '❌ Offline', 'maintenance': '⚠️ Maintenance' };
+            return map[status] || '❓ Unknown';
+        }
+
+        function updateDemoTime() {
+            const now = new Date();
+            document.getElementById('demoTime').textContent = now.toLocaleTimeString('id-ID');
+        }
+
+        function renderAPs(aps) {
+            const grid = document.getElementById('apGrid');
+            grid.innerHTML = '';
+            aps.forEach(ap => {
+                const statusClass = ap.status;
+                const ipClass = ap.status === 'online' ? '' : 'offline';
+                const card = document.createElement('div');
+                card.className = `ap-card ${statusClass}`;
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="indicator ${statusClass}"></div>
+                        <div>
+                            <div class="ap-name">${ap.name}</div>
+                            <div class="ap-location">${ap.location}</div>
+                        </div>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">IP Address:</span>
+                        <span class="info-value ${ipClass}">${ap.ip}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">MAC Address:</span>
+                        <span class="info-value">${ap.mac}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Site:</span>
+                        <span class="info-value">${ap.site}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value ${statusClass}">${formatStatus(ap.status)}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Response:</span>
+                        <span class="info-value">${ap.responseTime}</span>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-btn discover-btn" onclick="alert('Demo: Discover AP at ${ap.ip}')">🔍 Discover</button>
+                        <button class="action-btn reboot-btn" onclick="alert('Demo: Reboot AP at ${ap.ip}')">🔄 Reboot</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function refreshDemo() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Refreshing...';
+            // Simulate random status changes
+            const shuffled = mockAPs.map(ap => ({
+                ...ap,
+                status: ['online', 'offline', 'maintenance'][Math.floor(Math.random() * 3)],
+                responseTime: Math.random() > 0.3 ? `${Math.floor(Math.random() * 30) + 1}ms` : 'N/A'
+            }));
+            setTimeout(() => {
+                renderAPs(shuffled);
+                updateDemoTime();
+                btn.disabled = false;
+                btn.textContent = '🔄 Refresh Demo Data';
+            }, 800);
+        }
+
+        function scanAllDemo() {
+            const btn = document.getElementById('scanBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Scanning...';
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i < mockAPs.length) {
+                    // Animate one by one
+                    const cards = document.querySelectorAll('.ap-card');
+                    if (cards[i]) {
+                        cards[i].style.transform = 'scale(1.02)';
+                        cards[i].style.boxShadow = '0 0 20px rgba(37, 99, 235, 0.35)';
+                        setTimeout(() => {
+                            cards[i].style.transform = '';
+                            cards[i].style.boxShadow = '';
+                        }, 300);
+                    }
+                    i++;
+                } else {
+                    clearInterval(interval);
+                    refreshDemo();
+                    btn.disabled = false;
+                    btn.textContent = '📡 Simulate Scan All';
+                }
+            }, 150);
+        }
+
+        // Initial render
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAPs(mockAPs);
+            updateDemoTime();
+        });
+    </script>
+</body>
+</html>

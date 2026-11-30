@@ -1,0 +1,587 @@
+{
+  "meta": {
+    "version": 1,
+    "createdAt": "2026-11-28T15:45:31.361Z",
+    "updatedAt": "2026-11-29T04:21:05.918Z"
+  },
+  "users": [
+    {
+      "id": "u-admin",
+      "username": "admin",
+      "name": "Admin IT",
+      "role": "admin",
+      "salt": "2ed49c188c5a4358edda51ca2523ec4b",
+      "hash": "ed2ba747c12fd4676a76455c58833d1561ef3bde036f3b3415d7d18491596a92"
+    },
+    {
+      "id": "u-teknisi",
+      "username": "teknisi",
+      "name": "Teknisi Jaringan",
+      "role": "admin",
+      "salt": "393c10a3a09a8aab138afb1eddf060d5",
+      "hash": "512048837ab9010333aadb5c4bffe36f7af5c37414d672763ebaa17788664726"
+    },
+    {
+      "id": "u-guru",
+      "username": "guru",
+      "name": "Guru Pengawas",
+      "role": "guru",
+      "salt": "2bcf1ce4a2fc21cdae06159f75270238",
+      "hash": "0a384d19ee88e61fb448e667c36605d6bee55af183f8db0086da4eccac59a0aa"
+    }
+  ],
+  "aps": [
+    {
+      "id": "ap-tjkt-01",
+      "name": "AP Lab TJKT 1",
+      "ip": "192.168.10.11",
+      "mac": "AA:BB:CC:10:01:01",
+      "location": "Lab TJKT",
+      "type": "Ceiling",
+      "brand": "MikroTik cAP ac",
+      "status": "online",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 8728,
+      "x": 0.16,
+      "y": 0.24,
+      "uptime": "12d 04h",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": "Backbone lab TJKT"
+    },
+    {
+      "id": "ap-rpl-01",
+      "name": "AP Lab RPL 1",
+      "ip": "192.168.10.21",
+      "mac": "AA:BB:CC:10:02:01",
+      "location": "Lab RPL",
+      "type": "Ceiling",
+      "brand": "Ubiquiti U6-Lite",
+      "status": "online",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 443,
+      "x": 0.42,
+      "y": 0.22,
+      "uptime": "8d 11h",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": ""
+    },
+    {
+      "id": "ap-comp-01",
+      "name": "AP Lab Computer",
+      "ip": "192.168.10.31",
+      "mac": "AA:BB:CC:10:03:01",
+      "location": "Lab Computer",
+      "type": "Wall",
+      "brand": "TP-Link EAP225",
+      "status": "maintenance",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 443,
+      "x": 0.68,
+      "y": 0.25,
+      "uptime": "0d 00h",
+      "lastSeen": 1795877131026,
+      "simulated": true,
+      "notes": "Adaptor PoE lemah"
+    },
+    {
+      "id": "ap-lib-01",
+      "name": "AP Library",
+      "ip": "192.168.10.41",
+      "mac": "AA:BB:CC:10:04:01",
+      "location": "Library",
+      "type": "Ceiling",
+      "brand": "MikroTik cAP ac",
+      "status": "online",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 8728,
+      "x": 0.84,
+      "y": 0.4,
+      "uptime": "21d 02h",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": ""
+    },
+    {
+      "id": "ap-canteen-01",
+      "name": "AP Canteen",
+      "ip": "192.168.10.51",
+      "mac": "AA:BB:CC:10:05:01",
+      "location": "Canteen",
+      "type": "Ceiling",
+      "brand": "TP-Link EAP225",
+      "status": "offline",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 443,
+      "x": 0.22,
+      "y": 0.62,
+      "uptime": "—",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": "Kabel LAN dicurigai putus"
+    },
+    {
+      "id": "ap-admin-01",
+      "name": "AP Admin Office",
+      "ip": "192.168.10.61",
+      "mac": "AA:BB:CC:10:06:01",
+      "location": "Admin Office",
+      "type": "Wall",
+      "brand": "Ubiquiti U6-Pro",
+      "status": "online",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 443,
+      "x": 0.52,
+      "y": 0.66,
+      "uptime": "31d 07h",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": ""
+    },
+    {
+      "id": "ap-mm-01",
+      "name": "AP Lab Multimedia",
+      "ip": "192.168.10.71",
+      "mac": "AA:BB:CC:10:07:01",
+      "location": "Lab Multimedia",
+      "type": "Ceiling",
+      "brand": "MikroTik cAP ac",
+      "status": "offline",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 8728,
+      "x": 0.76,
+      "y": 0.6,
+      "uptime": "—",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": ""
+    },
+    {
+      "id": "ap-staff-01",
+      "name": "AP Staff Room",
+      "ip": "192.168.10.81",
+      "mac": "AA:BB:CC:10:08:01",
+      "location": "Staff Room",
+      "type": "Wall",
+      "brand": "Ubiquiti U6-Lite",
+      "status": "online",
+      "snmpPort": 161,
+      "sshPort": 22,
+      "apiPort": 443,
+      "x": 0.4,
+      "y": 0.8,
+      "uptime": "5d 09h",
+      "lastSeen": 1795881938156,
+      "simulated": true,
+      "notes": ""
+    }
+  ],
+  "clients": [
+    {
+      "id": "cl-01",
+      "hostname": "PC-TJKT-01",
+      "ip": "192.168.20.11",
+      "mac": "D8:3A:DD:01:01:01",
+      "apId": "ap-tjkt-01",
+      "rssi": -52,
+      "tx": 12.4,
+      "rx": 48.2,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-02",
+      "hostname": "PC-TJKT-02",
+      "ip": "192.168.20.12",
+      "mac": "D8:3A:DD:01:01:02",
+      "apId": "ap-tjkt-01",
+      "rssi": -61,
+      "tx": 4.8,
+      "rx": 22.1,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-03",
+      "hostname": "Laptop-RPL-01",
+      "ip": "192.168.20.21",
+      "mac": "D8:3A:DD:02:02:01",
+      "apId": "ap-rpl-01",
+      "rssi": -47,
+      "tx": 28.5,
+      "rx": 96.4,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-04",
+      "hostname": "Laptop-RPL-02",
+      "ip": "192.168.20.22",
+      "mac": "D8:3A:DD:02:02:02",
+      "apId": "ap-rpl-01",
+      "rssi": -66,
+      "tx": 1.2,
+      "rx": 8.8,
+      "limit": 2048,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-05",
+      "hostname": "PC-LIB-01",
+      "ip": "192.168.20.41",
+      "mac": "D8:3A:DD:04:04:01",
+      "apId": "ap-lib-01",
+      "rssi": -58,
+      "tx": 0.4,
+      "rx": 3.1,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-06",
+      "hostname": "Android-Siswa-01",
+      "ip": "192.168.20.101",
+      "mac": "F2:11:22:33:44:01",
+      "apId": "ap-rpl-01",
+      "rssi": -71,
+      "tx": 0.9,
+      "rx": 12.7,
+      "limit": 1024,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-07",
+      "hostname": "Android-Siswa-02",
+      "ip": "192.168.20.102",
+      "mac": "F2:11:22:33:44:02",
+      "apId": "ap-tjkt-01",
+      "rssi": -74,
+      "tx": 0.3,
+      "rx": 5.2,
+      "limit": 0,
+      "blocked": true,
+      "online": false,
+      "lastSeen": 1795880131026
+    },
+    {
+      "id": "cl-08",
+      "hostname": "PC-ADMIN-01",
+      "ip": "192.168.20.61",
+      "mac": "D8:3A:DD:06:06:01",
+      "apId": "ap-admin-01",
+      "rssi": -49,
+      "tx": 2.1,
+      "rx": 9.6,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-09",
+      "hostname": "Printer-Admin",
+      "ip": "192.168.20.62",
+      "mac": "D8:3A:DD:06:06:02",
+      "apId": "ap-admin-01",
+      "rssi": -63,
+      "tx": 0.1,
+      "rx": 0.2,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-10",
+      "hostname": "Laptop-Guru-01",
+      "ip": "192.168.20.81",
+      "mac": "D8:3A:DD:08:08:01",
+      "apId": "ap-staff-01",
+      "rssi": -45,
+      "tx": 6.7,
+      "rx": 31.4,
+      "limit": 0,
+      "blocked": false,
+      "online": true,
+      "lastSeen": 1795880731026
+    },
+    {
+      "id": "cl-11",
+      "hostname": "PC-MM-01",
+      "ip": "192.168.20.71",
+      "mac": "D8:3A:DD:07:07:01",
+      "apId": "ap-mm-01",
+      "rssi": -80,
+      "tx": 0,
+      "rx": 0,
+      "limit": 0,
+      "blocked": false,
+      "online": false,
+      "lastSeen": 1795875331026
+    },
+    {
+      "id": "cl-12",
+      "hostname": "Kiosk-Canteen",
+      "ip": "192.168.20.51",
+      "mac": "D8:3A:DD:05:05:01",
+      "apId": "ap-canteen-01",
+      "rssi": -85,
+      "tx": 0,
+      "rx": 0,
+      "limit": 0,
+      "blocked": false,
+      "online": false,
+      "lastSeen": 1795873531026
+    }
+  ],
+  "logs": [
+    {
+      "id": "log-mx1c0d8e-71173f",
+      "ts": "2026-11-29T04:21:05.918Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx1allc0-3e2f63",
+      "ts": "2026-11-29T03:41:36.960Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx0lxw3u-5f0ff6",
+      "ts": "2026-11-28T16:11:20.394Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_wol",
+      "target": "AA:BB:CC:DD:EE:FF",
+      "detail": "{\"ok\":true,\"mac\":\"AA:BB:CC:DD:EE:FF\",\"target\":\"255.255.255.255:9\",\"source\":\"live\",\"note\":\"Magic packet terkirim; WoL tidak memberi konfirmasi status PC.\"}"
+    },
+    {
+      "id": "log-mx0lxw3p-eee752",
+      "ts": "2026-11-28T16:11:20.389Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_port",
+      "target": "127.0.0.1",
+      "detail": "{\"host\":\"127.0.0.1\",\"port\":8098,\"ms\":2,\"source\":\"live\",\"ok\":true,\"state\":\"open\"}"
+    },
+    {
+      "id": "log-mx0lxw3j-caf233",
+      "ts": "2026-11-28T16:11:20.383Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_ping",
+      "target": "127.0.0.1",
+      "detail": "{\"ok\":true,\"host\":\"127.0.0.1\",\"latencyMs\":1,\"durationMs\":51,\"output\":\"Pinging 127.0.0.1 with 32 bytes of data:\\r\\nReply from 127.0.0.1: bytes=32 time<1ms TTL=128\\r\\n\\r\\nPing statistics for 127.0.0.1:\\"
+    },
+    {
+      "id": "log-mx0lxw1u-153a7e",
+      "ts": "2026-11-28T16:11:20.322Z",
+      "level": "info",
+      "actor": "guru",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai guru"
+    },
+    {
+      "id": "log-mx0lxvy5-86ceb7",
+      "ts": "2026-11-28T16:11:20.189Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx0lxttp-9453d6",
+      "ts": "2026-11-28T16:11:17.437Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx0lqk18-3f4c48",
+      "ts": "2026-11-28T16:05:38.156Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "scan_all",
+      "target": "8 AP",
+      "detail": "Scan simulasi selesai dalam 0 ms"
+    },
+    {
+      "id": "log-mx0lpbhr-dcf382",
+      "ts": "2026-11-28T16:04:40.431Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx0lopyd-7b32f2",
+      "ts": "2026-11-28T16:04:12.517Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_wol",
+      "target": "AA:BB:CC:DD:EE:FF",
+      "detail": "{\"ok\":true,\"mac\":\"AA:BB:CC:DD:EE:FF\",\"target\":\"255.255.255.255:9\",\"source\":\"live\",\"note\":\"Magic packet terkirim; WoL tidak memberi konfirmasi status PC.\"}"
+    },
+    {
+      "id": "log-mx0lopy5-f43b6d",
+      "ts": "2026-11-28T16:04:12.509Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_port",
+      "target": "127.0.0.1",
+      "detail": "{\"host\":\"127.0.0.1\",\"port\":8098,\"ms\":2,\"source\":\"live\",\"ok\":true,\"state\":\"open\"}"
+    },
+    {
+      "id": "log-mx0lopxz-43330d",
+      "ts": "2026-11-28T16:04:12.503Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_ping",
+      "target": "127.0.0.1",
+      "detail": "{\"ok\":true,\"host\":\"127.0.0.1\",\"latencyMs\":1,\"durationMs\":38,\"output\":\"Pinging 127.0.0.1 with 32 bytes of data:\\r\\nReply from 127.0.0.1: bytes=32 time<1ms TTL=128\\r\\n\\r\\nPing statistics for 127.0.0.1:\\"
+    },
+    {
+      "id": "log-mx0lopwq-3714a0",
+      "ts": "2026-11-28T16:04:12.458Z",
+      "level": "info",
+      "actor": "guru",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai guru"
+    },
+    {
+      "id": "log-mx0lopuz-954501",
+      "ts": "2026-11-28T16:04:12.395Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx0l0ov6-3cfa36",
+      "ts": 1795875331026,
+      "level": "warning",
+      "actor": "system",
+      "action": "ap_offline",
+      "target": "AP Lab Multimedia",
+      "detail": "AP tidak merespons selama 3 siklus polling"
+    },
+    {
+      "id": "log-mx0l0ov7-f93866",
+      "ts": 1795877131026,
+      "level": "info",
+      "actor": "admin",
+      "action": "maintenance",
+      "target": "AP Lab Computer",
+      "detail": "Tiket maintenance dibuat: adaptor PoE lemah"
+    },
+    {
+      "id": "log-mx0l0ov7-5367ae",
+      "ts": 1795879831026,
+      "level": "info",
+      "actor": "system",
+      "action": "login",
+      "target": "server",
+      "detail": "Server lokal dijalankan"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "tkt-mx0l0ov7-b8130a",
+      "apId": "ap-comp-01",
+      "issue": "PoE",
+      "technician": "Pak Andi",
+      "startDate": "2026-11-27",
+      "status": "in_progress",
+      "notes": "Menunggu adaptor PoE pengganti",
+      "createdAt": "2026-11-28T15:45:31.363Z"
+    }
+  ],
+  "settings": {
+    "networkMode": "simulation",
+    "pollingInterval": 15,
+    "schoolStart": "07:00",
+    "schoolEnd": "16:00",
+    "cbtServers": [
+      "192.168.10.10",
+      "192.168.10.12"
+    ],
+    "ssidStudent": "SMK-SISWA",
+    "ssidStaff": "SMK-GURU",
+    "alarmEnabled": true,
+    "router": {
+      "host": "192.168.1.1",
+      "port": 8728,
+      "username": "admin",
+      "password": "",
+      "api": "rest"
+    },
+    "snmp": {
+      "community": "public",
+      "version": "2c"
+    }
+  },
+  "exam": {
+    "active": false,
+    "labs": [],
+    "startedAt": null,
+    "startedBy": null
+  },
+  "security": {
+    "lastScan": null,
+    "findings": [],
+    "rogues": [
+      {
+        "id": "rogue-01",
+        "ssid": "SMK-WIFI-FREE",
+        "bssid": "02:11:22:33:44:55",
+        "channel": 6,
+        "rssi": -67,
+        "seenAt": "2026-11-28T15:45:31.363Z",
+        "note": "SSID menyerupai jaringan sekolah"
+      },
+      {
+        "id": "rogue-02",
+        "ssid": "LAB-RPL",
+        "bssid": "02:AA:BB:CC:DD:EE",
+        "channel": 11,
+        "rssi": -74,
+        "seenAt": "2026-11-28T15:45:31.363Z",
+        "note": "SSID duplikat area Lab RPL"
+      }
+    ]
+  }
+}

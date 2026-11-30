@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Monitoring SMK MUH NOC — manajemen dan kontrol jaringan Wi-Fi lokal SMK">
+    <title>Monitoring SMK MUH NOC</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <script>
+        (function () {
+            try {
+                var theme = localStorage.getItem('apTheme') || 'light';
+                document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+            } catch (e) { }
+        })();
+    </script>
+</head>
+<body>
+    <!-- ------------------------------------------------------------ LOGIN -->
+    <section id="loginView" class="login-screen" hidden>
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <img src="logo-smk.jpg" alt="Logo SMK Muhammadiyah Suruh">
+                </div>
+                <div>
+                    <p class="eyebrow">SMK MUH · Network Operations</p>
+                    <h1>Monitoring</h1>
+                    <p class="brand-sub">SMK MUH NOC</p>
+                </div>
+                <p class="login-lead">Manajemen Access Point, client, exam mode, dan diagnostik jaringan — berjalan lokal di intranet sekolah.</p>
+                <ul class="login-points">
+                    <li>Monitoring AP &amp; denah per gedung/lab</li>
+                    <li>Kontrol client, QoS, dan Exam Mode CBT</li>
+                    <li>Ping, port check, traceroute, Wake-on-LAN</li>
+                    <li>Audit log, tiket maintenance, role pengguna</li>
+                </ul>
+                <div class="login-badges">
+                    <span class="badge badge-neutral">100% lokal</span>
+                    <span class="badge badge-neutral">Tanpa cloud</span>
+                    <span class="badge badge-neutral">Node.js murni</span>
+                </div>
+            </div>
+            <div class="login-form-wrap">
+                <div class="login-form-head">
+                    <p class="eyebrow">Masuk ke NOC</p>
+                    <h2>Sesi lokal</h2>
+                    <p>Gunakan akun sekolah. Sesi disimpan sebagai cookie HttpOnly.</p>
+                </div>
+                <form id="loginForm" class="form-stack" autocomplete="on">
+                    <label class="field-block">
+                        <span>Username</span>
+                        <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="admin" required>
+                    </label>
+                    <label class="field-block">
+                        <span>Password</span>
+                        <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+                    </label>
+                    <p id="loginError" class="form-error" role="alert"></p>
+                    <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Masuk</button>
+                </form>
+                <div class="demo-box">
+                    <p class="demo-title">Akun demo</p>
+                    <button type="button" class="demo-cred" data-user="admin" data-pass="admin123"><strong>Admin/Teknisi</strong><span>admin / admin123</span></button>
+                    <button type="button" class="demo-cred" data-user="guru" data-pass="guru123"><strong>Guru/Pengawas</strong><span>guru / guru123</span></button>
+                </div>
+                <p class="login-foot">Akses hanya untuk perangkat di jaringan sekolah.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- -------------------------------------------------------------- APP -->
+    <div id="appView" class="app-shell" hidden>
+        <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
+            <div class="sidebar-brand">
+                <div class="brand-mark brand-mark-sm" aria-hidden="true">
+                    <img src="logo-smk.jpg" alt="Logo SMK Muhammadiyah Suruh">
+                </div>
+                <div>
+                    <strong>Monitoring</strong>
+                    <span>SMK MUH NOC</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="nav-label">Operasional</p>
+                <button class="nav-item" data-page="dashboard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-page="aps">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8 15.5a6 6 0 0 1 8 0"></path><circle cx="12" cy="19" r="1"></circle><path d="M3 9.5a14 14 0 0 1 18 0"></path></svg>
+                    <span>Access Points</span>
+                    <span class="nav-count" id="navApCount">0</span>
+                </button>
+                <button class="nav-item" data-page="topology">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="4" r="2.2"></circle><circle cx="5" cy="19" r="2.2"></circle><circle cx="19" cy="19" r="2.2"></circle><path d="M12 6.2v6.3M6.5 17.5l3.7-4.4M17.5 17.5l-3.7-4.4"></path></svg>
+                    <span>Topologi Jaringan</span>
+                </button>
+                <button class="nav-item" data-page="inventory">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16v13H4z"></path><path d="M4 7l2-3h12l2 3"></path><path d="M9 12h6"></path></svg>
+                    <span>Inventaris Barang</span>
+                    <span class="nav-count" id="navInvCount">0</span>
+                </button>
+                <button class="nav-item" data-page="lab_loans">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 5h11l5 5v9H4z"></path><path d="M15 5v5h5M8 13h5M8 16h7"></path></svg>
+                    <span>Lab &amp; Peminjaman</span>
+                    <span class="nav-count" id="navLoanCount">0</span>
+                </button>
+                <button class="nav-item" data-page="clients">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="4" width="19" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+                    <span>Clients &amp; Bandwidth</span>
+                </button>
+                <button class="nav-item" data-page="exam">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"></path><path d="M15 3v4h4M9 12h6M9 16h4"></path></svg>
+                    <span>Exam &amp; Schedule</span>
+                    <span class="nav-dot" id="navExamDot" hidden></span>
+                </button>
+                <button class="nav-item" data-page="security">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"></path><path d="M9.5 12l1.8 1.8 3.4-3.6"></path></svg>
+                    <span>Security &amp; Tools</span>
+                </button>
+                <p class="nav-label nav-label-spaced">Sistem</p>
+                <button class="nav-item" data-page="logs">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 3h14v18H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+                    <span>Logs &amp; Maintenance</span>
+                </button>
+                <button class="nav-item" data-page="settings" data-admin="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"></path></svg>
+                    <span>Settings &amp; Users</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="net-state">
+                    <span class="dot dot-online" id="netDot"></span>
+                    <div>
+                        <strong id="netLabel">Lokal</strong>
+                        <span id="netModeLabel">Memuat…</span>
+                    </div>
+                </div>
+                <div class="user-card">
+                    <div class="avatar" id="userAvatar">A</div>
+                    <div class="user-meta">
+                        <strong id="userName">—</strong>
+                        <span id="userRole">—</span>
+                    </div>
+                    <button class="icon-btn" id="logoutBtn" title="Keluar" aria-label="Keluar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h9"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+        <div class="main-column">
+            <header class="topbar">
+                <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+                </button>
+                <div class="topbar-title">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="pageSubtitle">Ringkasan jaringan lokal</p>
+                </div>
+                <div class="topbar-actions">
+                    <span class="badge badge-neutral" id="modeBadge">SIMULASI</span>
+                    <button class="icon-btn" id="themeBtn" title="Ganti tema" aria-label="Ganti tema">
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path></svg>
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                    </button>
+                    <span class="role-badge" id="roleBadge">—</span>
+                </div>
+            </header>
+
+            <main id="view" class="view" tabindex="-1"></main>
+        </div>
+    </div>
+
+    <div id="toastHost" class="toast-host" role="status" aria-live="polite"></div>
+    <div id="modalHost"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
