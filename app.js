@@ -298,6 +298,7 @@ const PAGE_META = {
     lab_loans: ['Lab & Peminjaman', 'Peminjaman alat praktik dan jadwal pemakaian lab'],
     clients: ['Clients & Bandwidth', 'Pantau client terhubung, sinyal, dan kontrol bandwidth'],
     exam: ['Exam & Schedule', 'Kontrol Exam Mode per lab/AP dan jadwal SSID CBT'],
+    violations: ['Pelanggaran', 'Akses ke situs terblokir (judi, porn, malware, game, sosmed) per akun hotspot'],
     security: ['Security & Tools', 'Pemindaian keamanan dan utilitas diagnostik jaringan'],
     logs: ['Logs & Maintenance', 'Audit log aktivitas dan tiket maintenance'],
     settings: ['Settings & Users', 'Konfigurasi router, SNMP, polling, dan manajemen user']
@@ -342,6 +343,7 @@ async function renderPage(page, silent = false) {
             case 'lab_loans': await renderLabLoans(); break;
             case 'clients': await renderClients(); break;
             case 'exam': await renderExam(); break;
+            case 'violations': await renderViolations(); break;
             case 'security': await renderSecurity(); break;
             case 'logs': await renderLogs(); break;
             case 'settings': await renderSettings(); break;
@@ -1707,6 +1709,71 @@ async function toggleExamMode() {
 /* -------------------------------------------------------------------------
    Security & Tools page
    ---------------------------------------------------------------------- */
+
+/* -------------------------------------------------------------------------
+   Pelanggaran (data dari Pi-hole + sesi hotspot MikroTik)
+   ---------------------------------------------------------------------- */
+
+const VIOLATION_BADGE = { malware: 'badge-danger', judol: 'badge-danger', porn: 'badge-danger', game: 'badge-warning', sosmed: 'badge-warning', 'daftar-blokir': 'badge-info' };
+
+async function renderViolations() {
+    const data = await apiFetch('/api/violations');
+    renderViolationsContent(data);
+}
+
+function renderViolationsContent(data) {
+    const summary = Object.entries(data.ringkasan || {});
+    const events = [...(data.peristiwa || [])].reverse();
+    const stale = data.available && data.umurDetik !== null && data.umurDetik > 180;
+    const statusBadge = !data.available
+        ? '<span class="badge badge-danger">Data belum tersedia</span>'
+        : stale
+            ? `<span class="badge badge-warning">Data basi ${Math.round(data.umurDetik / 60)} menit</span>`
+            : '<span class="badge badge-live">Terhubung</span>';
+
+    els.view.innerHTML = `
+        <div class="section-head">
+            <div>
+                <h2>Pelanggaran Akses</h2>
+                <p>Kueri DNS yang diblokir, dikaitkan ke akun hotspot. Jendela ${data.menit || '-'} menit terakhir.</p>
+            </div>
+            <div class="head-actions">${statusBadge}</div>
+        </div>
+
+        <section class="surface" style="margin-bottom:12px;">
+            <div class="panel-head"><h3>Ringkasan per akun</h3></div>
+            <div class="panel-pad">
+                ${summary.length ? `<div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>Akun</th><th>Kategori</th><th>Total peristiwa</th></tr></thead>
+                    <tbody>${summary.map(([akun, cats]) => `
+                        <tr>
+                            <td><strong>${escapeHtml(akun)}</strong></td>
+                            <td>${Object.entries(cats).map(([k, v]) => `<span class="badge ${VIOLATION_BADGE[k] || 'badge-neutral'}">${escapeHtml(k)} ${Number(v)}</span>`).join(' ')}</td>
+                            <td>${Object.values(cats).reduce((a, b) => a + Number(b), 0)}</td>
+                        </tr>`).join('')}
+                    </tbody></table></div>`
+                : '<div class="empty-state"><strong>Tidak ada pelanggaran</strong><span>Belum ada akses terblokir pada jendela waktu ini.</span></div>'}
+            </div>
+        </section>
+
+        <section class="surface">
+            <div class="panel-head"><h3>Peristiwa terbaru</h3></div>
+            <div class="panel-pad">
+                ${events.length ? `<div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>Waktu</th><th>Akun</th><th>IP</th><th>Kategori</th><th>Domain</th></tr></thead>
+                    <tbody>${events.map(e => `
+                        <tr>
+                            <td>${escapeHtml(e.waktu)}</td>
+                            <td>${escapeHtml(e.akun)}</td>
+                            <td>${escapeHtml(e.ip)}</td>
+                            <td><span class="badge ${VIOLATION_BADGE[e.kategori] || 'badge-neutral'}">${escapeHtml(e.kategori)}</span></td>
+                            <td>${escapeHtml(e.domain)}</td>
+                        </tr>`).join('')}
+                    </tbody></table></div>`
+                : '<div class="empty-state"><strong>Belum ada peristiwa</strong><span>Daftar muncul saat ada akses ke domain yang diblokir.</span></div>'}
+            </div>
+        </section>`;
+}
 
 async function renderSecurity() {
     const state = await fetchState();

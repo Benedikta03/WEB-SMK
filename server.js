@@ -18,6 +18,7 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const PORT = Number(process.env.PORT) || 8098;
+const VIOLATIONS_FILE = process.env.VIOLATIONS_FILE || path.join(DATA_DIR, 'violations.json');
 const SESSION_TTL = 8 * 60 * 60 * 1000;
 const SESSION_COOKIE = 'apms_session';
 
@@ -1056,6 +1057,27 @@ function serveStatic(req, res) {
     });
 }
 
+
+/* ----------------------------------------------------- pelanggaran (DNS) */
+
+async function readViolations() {
+    try {
+        const [raw, stat] = await Promise.all([fs.promises.readFile(VIOLATIONS_FILE, 'utf8'), fs.promises.stat(VIOLATIONS_FILE)]);
+        const data = JSON.parse(raw);
+        return {
+            ok: true,
+            available: true,
+            dibuat: data.dibuat || null,
+            menit: data.menit || null,
+            peristiwa: Array.isArray(data.peristiwa) ? data.peristiwa : [],
+            ringkasan: data.ringkasan && typeof data.ringkasan === 'object' ? data.ringkasan : {},
+            umurDetik: Math.max(0, Math.round((Date.now() - stat.mtimeMs) / 1000))
+        };
+    } catch (e) {
+        return { ok: true, available: false, peristiwa: [], ringkasan: {}, umurDetik: null };
+    }
+}
+
 const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
@@ -1100,6 +1122,12 @@ const server = http.createServer(async (req, res) => {
             const user = requireAuth(req, res);
             if (!user) return;
             return json(res, 200, { ok: true, user: publicUser(user) });
+        }
+
+        if (url.pathname === '/api/violations' && req.method === 'GET') {
+            const user = requireAuth(req, res);
+            if (!user) return;
+            return json(res, 200, await readViolations());
         }
 
         if (url.pathname === '/api/state' && req.method === 'GET') {
