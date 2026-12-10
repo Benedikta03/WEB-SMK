@@ -275,7 +275,7 @@ function applyRoleUI() {
     });
 
     // Guru can only access dashboard and exam
-    const allowedForGuru = ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'];
+    const allowedForGuru = ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans', 'violations'];
     if (!isAdmin) {
         $$('.nav-item').forEach(item => {
             const page = item.dataset.page;
@@ -309,7 +309,7 @@ let currentPage = 'dashboard';
 function navigate(page) {
     if (!currentUser) return;
     const isAdmin = currentUser.role === 'admin';
-    const allowedForGuru = ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'];
+    const allowedForGuru = ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans', 'violations'];
     if (!isAdmin && !allowedForGuru.includes(page)) {
         showToast('Akses ditolak', 'error', 'Halaman ini hanya untuk Admin/Teknisi');
         return;
@@ -1716,12 +1716,28 @@ async function toggleExamMode() {
 
 const VIOLATION_BADGE = { malware: 'badge-danger', judol: 'badge-danger', porn: 'badge-danger', game: 'badge-warning', sosmed: 'badge-warning', 'daftar-blokir': 'badge-info' };
 
+const DAY_NAMES = [['1', 'Sen'], ['2', 'Sel'], ['3', 'Rab'], ['4', 'Kam'], ['5', 'Jum'], ['6', 'Sab'], ['7', 'Min']];
+
 async function renderViolations() {
-    const data = await apiFetch('/api/violations');
-    renderViolationsContent(data);
+    const [data, sch] = await Promise.all([apiFetch('/api/violations'), apiFetch('/api/schedule')]);
+    renderViolationsContent(data, sch.schedule);
 }
 
-function renderViolationsContent(data) {
+/* Waktu sekarang di Jakarta, untuk menentukan apakah jadwal sedang aktif. */
+function jakartaNow() {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    const get = (t) => parts.find(p => p.type === t)?.value || '';
+    const day = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[get('weekday')] || 0;
+    return { day, hhmm: `${get('hour').replace('24', '00')}:${get('minute')}` };
+}
+
+function scheduleIsActiveNow(s) {
+    const n = jakartaNow();
+    return !!s.aktif && s.hari.includes(n.day) && n.hhmm >= s.mulai && n.hhmm < s.selesai;
+}
+
+function renderViolationsContent(data, schedule) {
+    const isAdmin = currentUser.role === 'admin';
     const summary = Object.entries(data.ringkasan || {});
     const events = [...(data.peristiwa || [])].reverse();
     const stale = data.available && data.umurDetik !== null && data.umurDetik > 180;
@@ -1730,6 +1746,9 @@ function renderViolationsContent(data) {
         : stale
             ? `<span class="badge badge-warning">Data basi ${Math.round(data.umurDetik / 60)} menit</span>`
             : '<span class="badge badge-live">Terhubung</span>';
+    const kickable = (akun) => isAdmin && !/^(belum-login|tidak dikenal)/.test(akun);
+    const activeNow = scheduleIsActiveNow(schedule);
+    const dis = isAdmin ? '' : 'disabled';
 
     els.view.innerHTML = `
         <div class="section-head">
@@ -1741,15 +1760,36 @@ function renderViolationsContent(data) {
         </div>
 
         <section class="surface" style="margin-bottom:12px;">
+            <div class="panel-head"><h3>Jadwal jam pelajaran</h3>
+                <span class="badge ${activeNow ? 'badge-warning' : 'badge-neutral'}">${activeNow ? 'Sekarang: pembatasan AKTIF' : 'Sekarang: pembatasan tidak aktif'}</span>
+            </div>
+            <div class="panel-pad">
+                <form id="scheduleForm" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                    <label class="field-block"><span>Mulai</span><input type="time" name="mulai" value="${escapeHtml(schedule.mulai)}" ${dis} required></label>
+                    <label class="field-block"><span>Selesai</span><input type="time" name="selesai" value="${escapeHtml(schedule.selesai)}" ${dis} required></label>
+                    <div class="field-block"><span>Hari</span>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            ${DAY_NAMES.map(([v, n]) => `<label style="display:flex; gap:4px; align-items:center;"><input type="checkbox" name="hari" value="${v}" ${schedule.hari.includes(Number(v)) ? 'checked' : ''} ${dis}> ${n}</label>`).join('')}
+                        </div>
+                    </div>
+                    <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" name="aktif" ${schedule.aktif ? 'checked' : ''} ${dis}> Pembatasan aktif</label>
+                    ${isAdmin ? '<button class="btn btn-primary btn-sm" type="submit">Simpan jadwal</button>' : '<span class="badge badge-neutral">Hanya admin yang dapat mengubah</span>'}
+                </form>
+                <p style="margin-top:8px; color:var(--muted); font-size:0.78rem;">Selama jam ini, situs game dan sosial media diblokir untuk klien hotspot. Perubahan diterapkan ke Pi-hole dalam maksimal 5 menit.</p>
+            </div>
+        </section>
+
+        <section class="surface" style="margin-bottom:12px;">
             <div class="panel-head"><h3>Ringkasan per akun</h3></div>
             <div class="panel-pad">
                 ${summary.length ? `<div class="table-wrap"><table class="data-table">
-                    <thead><tr><th>Akun</th><th>Kategori</th><th>Total peristiwa</th></tr></thead>
+                    <thead><tr><th>Akun</th><th>Kategori</th><th>Total peristiwa</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead>
                     <tbody>${summary.map(([akun, cats]) => `
                         <tr>
                             <td><strong>${escapeHtml(akun)}</strong></td>
                             <td>${Object.entries(cats).map(([k, v]) => `<span class="badge ${VIOLATION_BADGE[k] || 'badge-neutral'}">${escapeHtml(k)} ${Number(v)}</span>`).join(' ')}</td>
                             <td>${Object.values(cats).reduce((a, b) => a + Number(b), 0)}</td>
+                            ${isAdmin ? `<td>${kickable(akun) ? `<button class="btn btn-secondary btn-sm" data-kick-user="${escapeHtml(akun)}">Putus sesi</button>` : '-'}</td>` : ''}
                         </tr>`).join('')}
                     </tbody></table></div>`
                 : '<div class="empty-state"><strong>Tidak ada pelanggaran</strong><span>Belum ada akses terblokir pada jendela waktu ini.</span></div>'}
@@ -1773,6 +1813,41 @@ function renderViolationsContent(data) {
                 : '<div class="empty-state"><strong>Belum ada peristiwa</strong><span>Daftar muncul saat ada akses ke domain yang diblokir.</span></div>'}
             </div>
         </section>`;
+
+    $$('[data-kick-user]').forEach(btn => btn.addEventListener('click', async () => {
+        const akun = btn.dataset.kickUser;
+        if (!window.confirm(`Putus sesi hotspot akun "${akun}"? Pengguna perlu login ulang.`)) return;
+        btn.disabled = true;
+        try {
+            const r = await apiFetch('/api/violations/kick', { method: 'POST', body: JSON.stringify({ user: akun }) });
+            showToast(r.message, 'success');
+        } catch (e) {
+            showToast('Gagal memutus sesi', 'error', e.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }));
+
+    const form = $('#scheduleForm');
+    if (form && isAdmin) {
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const fd = new FormData(form);
+            const body = {
+                aktif: fd.get('aktif') === 'on',
+                mulai: fd.get('mulai'),
+                selesai: fd.get('selesai'),
+                hari: fd.getAll('hari').map(Number)
+            };
+            try {
+                const r = await apiFetch('/api/schedule', { method: 'POST', body: JSON.stringify(body) });
+                showToast(r.message, 'success');
+                renderViolations();
+            } catch (e) {
+                showToast('Gagal menyimpan jadwal', 'error', e.message);
+            }
+        });
+    }
 }
 
 async function renderSecurity() {
