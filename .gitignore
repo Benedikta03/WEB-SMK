@@ -10,6 +10,7 @@ vendor/
 composer.lock
 coverage/
 *.swp
+certs/server.key
 *.swo
 *~
 .phpunit.result.cache

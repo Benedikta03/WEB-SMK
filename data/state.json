@@ -2,7 +2,7 @@
   "meta": {
     "version": 1,
     "createdAt": "2026-11-28T15:45:31.361Z",
-    "updatedAt": "2026-11-30T06:05:28.244Z"
+    "updatedAt": "2026-12-22T10:31:14.151Z"
   },
   "users": [
     {
@@ -43,14 +43,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 8728,
-      "x": 0.2299,
-      "y": 0.2838,
+      "x": 0.2126,
+      "y": 0.2469,
       "uptime": "12d 04h",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "Backbone lab TJKT",
-      "mapX": 22.99,
-      "mapY": 28.38,
+      "mapX": 21.26,
+      "mapY": 24.69,
       "zone": "lab",
       "switchName": "Switch Lab TJKT",
       "switchPort": "Port 4 (PoE)"
@@ -67,14 +67,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 443,
-      "x": 0.4291,
-      "y": 0.2468,
+      "x": 0.4737,
+      "y": 0.2374,
       "uptime": "8d 11h",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "",
-      "mapX": 42.91,
-      "mapY": 24.68,
+      "mapX": 47.37,
+      "mapY": 23.74,
       "zone": "lab",
       "switchName": "Switch Lab TJKT",
       "switchPort": "Port 8 (PoE)"
@@ -115,14 +115,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 8728,
-      "x": 0.6115,
-      "y": 0.5634,
+      "x": 0.6254,
+      "y": 0.5326,
       "uptime": "21d 02h",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "",
-      "mapX": 61.15,
-      "mapY": 56.34,
+      "mapX": 62.54,
+      "mapY": 53.26,
       "zone": "library",
       "switchName": "Switch Main Lt.1",
       "switchPort": "Port 16 (PoE)"
@@ -139,14 +139,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 443,
-      "x": 0.22,
-      "y": 0.62,
+      "x": 0.227,
+      "y": 0.6124,
       "uptime": "—",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "Kabel LAN dicurigai putus",
-      "mapX": 22,
-      "mapY": 62,
+      "mapX": 22.7,
+      "mapY": 61.24,
       "zone": "library",
       "switchName": "Switch Main Lt.1",
       "switchPort": "Port 20 (PoE)"
@@ -163,14 +163,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 443,
-      "x": 0.52,
-      "y": 0.66,
+      "x": 0.6462,
+      "y": 0.6505,
       "uptime": "31d 07h",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "",
-      "mapX": 52,
-      "mapY": 66,
+      "mapX": 64.62,
+      "mapY": 65.05,
       "zone": "main",
       "switchName": "Switch Main Lt.1",
       "switchPort": "Port 4"
@@ -187,14 +187,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 8728,
-      "x": 0.3528,
-      "y": 0.2457,
+      "x": 0.3518,
+      "y": 0.2528,
       "uptime": "—",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "",
-      "mapX": 35.28,
-      "mapY": 24.57,
+      "mapX": 35.18,
+      "mapY": 25.28,
       "zone": "lab",
       "switchName": "Switch Main Lt.1",
       "switchPort": "Port 8 (PoE)"
@@ -211,14 +211,14 @@
       "snmpPort": 161,
       "sshPort": 22,
       "apiPort": 443,
-      "x": 0.4,
-      "y": 0.8,
+      "x": 0.3959,
+      "y": 0.8195,
       "uptime": "5d 09h",
       "lastSeen": 1795881938156,
       "simulated": true,
       "notes": "",
-      "mapX": 40,
-      "mapY": 80,
+      "mapX": 39.59,
+      "mapY": 81.95,
       "zone": "main",
       "switchName": "Switch Main Lt.1",
       "switchPort": "Port 12"
@@ -234,10 +234,14 @@
       "rssi": -52,
       "tx": 12.4,
       "rx": 48.2,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-02",
@@ -248,10 +252,14 @@
       "rssi": -61,
       "tx": 4.8,
       "rx": 22.1,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-03",
@@ -262,10 +270,14 @@
       "rssi": -47,
       "tx": 28.5,
       "rx": 96.4,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-04",
@@ -276,10 +288,14 @@
       "rssi": -66,
       "tx": 1.2,
       "rx": 8.8,
-      "limit": 2048,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 2,
+      "downMbps": 2,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-05",
@@ -290,10 +306,14 @@
       "rssi": -58,
       "tx": 0.4,
       "rx": 3.1,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-06",
@@ -304,10 +324,14 @@
       "rssi": -71,
       "tx": 0.9,
       "rx": 12.7,
-      "limit": 1024,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 1,
+      "downMbps": 1,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-07",
@@ -318,10 +342,14 @@
       "rssi": -74,
       "tx": 0.3,
       "rx": 5.2,
-      "limit": 0,
       "blocked": true,
       "online": false,
-      "lastSeen": 1795880131026
+      "lastSeen": 1795880131026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-08",
@@ -332,10 +360,14 @@
       "rssi": -49,
       "tx": 2.1,
       "rx": 9.6,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-09",
@@ -346,10 +378,14 @@
       "rssi": -63,
       "tx": 0.1,
       "rx": 0.2,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-10",
@@ -360,10 +396,14 @@
       "rssi": -45,
       "tx": 6.7,
       "rx": 31.4,
-      "limit": 0,
       "blocked": false,
       "online": true,
-      "lastSeen": 1795880731026
+      "lastSeen": 1795880731026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-11",
@@ -374,10 +414,14 @@
       "rssi": -80,
       "tx": 0,
       "rx": 0,
-      "limit": 0,
-      "blocked": false,
+      "blocked": true,
       "online": false,
-      "lastSeen": 1795875331026
+      "lastSeen": 1795875331026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     },
     {
       "id": "cl-12",
@@ -388,13 +432,260 @@
       "rssi": -85,
       "tx": 0,
       "rx": 0,
-      "limit": 0,
-      "blocked": false,
+      "blocked": true,
       "online": false,
-      "lastSeen": 1795873531026
+      "lastSeen": 1795873531026,
+      "upMbps": 0,
+      "downMbps": 0,
+      "note": "",
+      "source": "manual",
+      "profileId": null
     }
   ],
   "logs": [
+    {
+      "id": "log-mxykcyjq-e0fe45",
+      "ts": "2026-12-22T10:31:14.151Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Canteen",
+      "detail": "Posisi peta (22.7%, 61.24%) · zona library"
+    },
+    {
+      "id": "log-mxykcwbj-0cc31a",
+      "ts": "2026-12-22T10:31:11.263Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Canteen",
+      "detail": "Posisi peta (8.52%, 42.07%) · zona library"
+    },
+    {
+      "id": "log-mxykcoee-3cec47",
+      "ts": "2026-12-22T10:31:00.998Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Library",
+      "detail": "Posisi peta (62.54%, 53.26%) · zona library"
+    },
+    {
+      "id": "log-mxykchze-b4434f",
+      "ts": "2026-12-22T10:30:52.682Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Admin Office",
+      "detail": "Posisi peta (64.62%, 65.05%) · zona main"
+    },
+    {
+      "id": "log-mxykbbl6-a7cff8",
+      "ts": "2026-12-22T10:29:57.738Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Admin Office",
+      "detail": "Posisi peta (89.54%, 78.74%) · zona main"
+    },
+    {
+      "id": "log-mxykb1ql-032cd1",
+      "ts": "2026-12-22T10:29:44.973Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mxyk1bho-1899c1",
+      "ts": "2026-12-22T10:22:11.052Z",
+      "level": "warning",
+      "actor": "guru",
+      "action": "exam_mode",
+      "target": "OFF",
+      "detail": "Mode ujian dimatikan"
+    },
+    {
+      "id": "log-mxyk0zth-bd95d7",
+      "ts": "2026-12-22T10:21:55.925Z",
+      "level": "warning",
+      "actor": "guru",
+      "action": "exam_mode",
+      "target": "Lab Computer",
+      "detail": "Mode ujian diaktifkan"
+    },
+    {
+      "id": "log-mxyk0u3k-fbe7cc",
+      "ts": "2026-12-22T10:21:48.512Z",
+      "level": "info",
+      "actor": "guru",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai guru"
+    },
+    {
+      "id": "log-mxyk0oou-6ad83f",
+      "ts": "2026-12-22T10:21:41.502Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_settings",
+      "target": "Konfigurasi",
+      "detail": "Mode jaringan: simulation; polling 15s"
+    },
+    {
+      "id": "log-mxyjymv4-c03c25",
+      "ts": "2026-12-22T10:20:05.824Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mxiw0nbz-12f716",
+      "ts": "2026-12-11T11:13:16.319Z",
+      "level": "info",
+      "actor": "guru",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai guru"
+    },
+    {
+      "id": "log-mxit7utn-2b248b",
+      "ts": "2026-12-11T09:54:53.772Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "net_ping",
+      "target": "127.0.0.1",
+      "detail": "{\"ok\":true,\"host\":\"127.0.0.1\",\"latencyMs\":1,\"durationMs\":157,\"output\":\"Pinging 127.0.0.1 with 32 bytes of data:\\r\\nReply from 127.0.0.1: bytes=32 time<1ms TTL=128\\r\\n\\r\\nPing statistics for 127.0.0.1:"
+    },
+    {
+      "id": "log-mximruz0-076ffc",
+      "ts": "2026-12-11T06:54:29.773Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mxilb5mh-3dd1bb",
+      "ts": "2026-12-11T06:13:30.809Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
+    {
+      "id": "log-mx45fvsp-a26485",
+      "ts": "2026-12-01T03:40:31.033Z",
+      "level": "warning",
+      "actor": "admin",
+      "action": "block_client",
+      "target": "Kiosk-Canteen",
+      "detail": "MAC D8:3A:DD:05:05:01 diblokir"
+    },
+    {
+      "id": "log-mx45ft64-03a492",
+      "ts": "2026-12-01T03:40:27.628Z",
+      "level": "warning",
+      "actor": "admin",
+      "action": "block_client",
+      "target": "PC-MM-01",
+      "detail": "MAC D8:3A:DD:07:07:01 diblokir"
+    },
+    {
+      "id": "log-mx45fo3e-0ffb9c",
+      "ts": "2026-12-01T03:40:21.051Z",
+      "level": "warning",
+      "actor": "admin",
+      "action": "block_client",
+      "target": "Android-Siswa-02",
+      "detail": "MAC F2:11:22:33:44:02 diblokir"
+    },
+    {
+      "id": "log-mx45fg06-44c58a",
+      "ts": "2026-12-01T03:40:10.567Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "unblock_client",
+      "target": "Android-Siswa-02",
+      "detail": "MAC F2:11:22:33:44:02 dibuka"
+    },
+    {
+      "id": "log-mx41pyk8-9348ec",
+      "ts": "2026-12-01T01:56:22.712Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Staff Room",
+      "detail": "Posisi peta (39.59%, 81.95%) · zona main"
+    },
+    {
+      "id": "log-mx41pwv6-2a1395",
+      "ts": "2026-12-01T01:56:20.514Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Admin Office",
+      "detail": "Posisi peta (43.81%, 64.45%) · zona main"
+    },
+    {
+      "id": "log-mx41pvc9-6dc95c",
+      "ts": "2026-12-01T01:56:18.537Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Library",
+      "detail": "Posisi peta (62.19%, 52.78%) · zona library"
+    },
+    {
+      "id": "log-mx41pt1j-ed0b54",
+      "ts": "2026-12-01T01:56:15.559Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Lab RPL 1",
+      "detail": "Posisi peta (47.37%, 23.74%) · zona lab"
+    },
+    {
+      "id": "log-mx41pq4x-f82626",
+      "ts": "2026-12-01T01:56:11.793Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Lab Multimedia",
+      "detail": "Posisi peta (35.18%, 25.28%) · zona lab"
+    },
+    {
+      "id": "log-mx41pnr1-9265d8",
+      "ts": "2026-12-01T01:56:08.701Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Lab TJKT 1",
+      "detail": "Posisi peta (21.26%, 24.69%) · zona lab"
+    },
+    {
+      "id": "log-mx41plmz-cf94ce",
+      "ts": "2026-12-01T01:56:05.964Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "update_ap_position",
+      "target": "AP Canteen",
+      "detail": "Posisi peta (21.41%, 59.93%) · zona library"
+    },
+    {
+      "id": "log-mx40od88-7268e9",
+      "ts": "2026-12-01T01:27:08.792Z",
+      "level": "info",
+      "actor": "admin",
+      "action": "login",
+      "target": "server",
+      "detail": "Login sebagai admin"
+    },
     {
       "id": "log-mx2v6fxg-fcd400",
       "ts": "2026-11-30T06:05:28.244Z",
@@ -1745,6 +2036,104 @@
       "subject": "Jaringan Dasar",
       "status": "Selesai",
       "id": "lab-mx2pdxl7-30c21d"
+    }
+  ],
+  "webBlocks": [],
+  "hotspotProfiles": [
+    {
+      "id": "hp-tkjkt",
+      "name": "TJKT",
+      "prefix": "TJKT",
+      "upMbps": 5,
+      "downMbps": 10,
+      "sharedUsers": 36,
+      "active": true,
+      "note": "Teknik Jaringan Komputer & Telekomunikasi"
+    },
+    {
+      "id": "hp-rpl",
+      "name": "RPL",
+      "prefix": "RPL",
+      "upMbps": 5,
+      "downMbps": 10,
+      "sharedUsers": 36,
+      "active": true,
+      "note": "Rekayasa Perangkat Lunak"
+    },
+    {
+      "id": "hp-mm",
+      "name": "Multimedia",
+      "prefix": "MM",
+      "upMbps": 3,
+      "downMbps": 5,
+      "sharedUsers": 30,
+      "active": true,
+      "note": "Multimedia"
+    },
+    {
+      "id": "hp-tkr",
+      "name": "TKR",
+      "prefix": "TKR",
+      "upMbps": 2,
+      "downMbps": 5,
+      "sharedUsers": 30,
+      "active": true,
+      "note": "Teknik Kendaraan Ringan"
+    },
+    {
+      "id": "hp-ak",
+      "name": "Akuntansi",
+      "prefix": "AK",
+      "upMbps": 2,
+      "downMbps": 5,
+      "sharedUsers": 30,
+      "active": true,
+      "note": "Akuntansi"
+    },
+    {
+      "id": "hp-guru",
+      "name": "Guru/Staf",
+      "prefix": "GURU",
+      "upMbps": 10,
+      "downMbps": 20,
+      "sharedUsers": 20,
+      "active": true,
+      "note": "Guru dan staf sekolah"
+    }
+  ],
+  "hotspotUsers": [
+    {
+      "id": "hu-mxyjsxi9-f2fbdf",
+      "username": "siswa001",
+      "password": "12345",
+      "profileId": "hp-tkjkt",
+      "fullName": "Andi Pratama",
+      "nis": "6720240001",
+      "active": true,
+      "createdAt": "2026-12-22T10:15:39.681Z",
+      "sessionId": null
+    },
+    {
+      "id": "hu-mxyjsxi9-5a0668",
+      "username": "siswa002",
+      "password": "12345",
+      "profileId": "hp-rpl",
+      "fullName": "Budi Santoso",
+      "nis": "6720240002",
+      "active": true,
+      "createdAt": "2026-12-22T10:15:39.681Z",
+      "sessionId": null
+    },
+    {
+      "id": "hu-mxyjsxi9-3ffaab",
+      "username": "guru01",
+      "password": "guru123",
+      "profileId": "hp-guru",
+      "fullName": "Drs. Sutomo",
+      "nis": "",
+      "active": true,
+      "createdAt": "2026-12-22T10:15:39.681Z",
+      "sessionId": null
     }
   ]
 }

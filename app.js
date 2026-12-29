@@ -297,8 +297,10 @@ const PAGE_META = {
     inventory: ['Inventaris Barang', 'Pendataan aset, kondisi, dan peminjaman barang lab'],
     lab_loans: ['Lab & Peminjaman', 'Peminjaman alat praktik dan jadwal pemakaian lab'],
     clients: ['Clients & Bandwidth', 'Pantau client terhubung, sinyal, dan kontrol bandwidth'],
+    hotspot: ['Hotspot & Kelas', 'Manajemen jurusan, user WiFi, dan captive portal hotspot'],
     exam: ['Exam & Schedule', 'Kontrol Exam Mode per lab/AP dan jadwal SSID CBT'],
     security: ['Security & Tools', 'Pemindaian keamanan dan utilitas diagnostik jaringan'],
+    blockweb: ['Block Web', 'Blokir akses situs web lewat Layer7 firewall MikroTik'],
     logs: ['Logs & Maintenance', 'Audit log aktivitas dan tiket maintenance'],
     settings: ['Settings & Users', 'Konfigurasi router, SNMP, polling, dan manajemen user']
 };
@@ -341,8 +343,10 @@ async function renderPage(page, silent = false) {
             case 'inventory': await renderInventory(); break;
             case 'lab_loans': await renderLabLoans(); break;
             case 'clients': await renderClients(); break;
+            case 'hotspot': await renderHotspot(); break;
             case 'exam': await renderExam(); break;
             case 'security': await renderSecurity(); break;
+            case 'blockweb': await renderBlockWeb(); break;
             case 'logs': await renderLogs(); break;
             case 'settings': await renderSettings(); break;
             default: await renderDashboard();
@@ -432,6 +436,7 @@ function updateGlobalUI(state) {
     const total = state.aps.length;
     els.navApCount.textContent = `${online}/${total}`;
     if (els.navInvCount) els.navInvCount.textContent = String((state.inventory || []).length);
+    if (els.navBlockCount) els.navBlockCount.textContent = String((state.webBlocks || []).filter(w => w.enabled).length);
 
     const examActive = state.exam?.active;
     els.navExamDot.hidden = !examActive;
@@ -1432,6 +1437,8 @@ function renderClientsContent(state) {
                 <p>Pantau client terhubung, sinyal, dan kontrol bandwidth</p>
             </div>
             <div class="head-actions">
+                ${isAdmin ? '<button class="btn btn-primary" id="btnAddClient"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 5v14M5 12h14"></path></svg> Tambah Client / User Bandwidth</button>' : ''}
+                ${isAdmin ? '<button class="btn btn-secondary" id="btnExportQueue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"></path></svg> Ekspor Queue</button>' : ''}
                 ${isAdmin ? '<button class="btn btn-secondary" id="btnRefreshClients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path></svg> Refresh</button>' : ''}
             </div>
         </div>
@@ -1446,6 +1453,7 @@ function renderClientsContent(state) {
                 <button class="filter-chip ${clientFilter==='online'?'active':''}" data-filter="online">Online</button>
                 <button class="filter-chip ${clientFilter==='offline'?'active':''}" data-filter="offline">Offline</button>
                 <button class="filter-chip ${clientFilter==='blocked'?'active':''}" data-filter="blocked">Diblokir</button>
+                <button class="filter-chip ${clientFilter==='hotspot'?'active':''}" data-filter="hotspot">Hotspot</button>
             </div>
         </div>
 
@@ -1460,7 +1468,11 @@ function renderClientsContent(state) {
                         <th>Sinyal</th>
                         <th>RX (MB)</th>
                         <th>TX (MB)</th>
-                        <th>Limit (kbps)</th>
+                        <th>Max Up</th>
+                        <th>Max Down</th>
+                        <th>Jurusan</th>
+                        <th>Sumber</th>
+                        <th>Keterangan</th>
                         <th>Status</th>
                         ${isAdmin ? '<th>Aksi</th>' : ''}
                     </tr>
@@ -1477,6 +1489,8 @@ function renderClientsContent(state) {
         renderClientsTable(state);
     }));
     $('#btnRefreshClients')?.addEventListener('click', renderClients);
+    $('#btnAddClient')?.addEventListener('click', () => openClientModal(null));
+    $('#btnExportQueue')?.addEventListener('click', exportQueueRsc);
 
     renderClientsTable(state);
 }
@@ -1488,6 +1502,7 @@ function renderClientsTable(state) {
         if (clientFilter === 'online' && !c.online) return false;
         if (clientFilter === 'offline' && c.online) return false;
         if (clientFilter === 'blocked' && !c.blocked) return false;
+        if (clientFilter === 'hotspot' && c.source !== 'hotspot') return false;
         if (clientSearch) {
             const q = clientSearch.toLowerCase();
             const ap = state.aps.find(a => a.id === c.apId);
@@ -1511,14 +1526,18 @@ function renderClientsTable(state) {
                 <td>${signalHtml}</td>
                 <td class="mono">${(c.rx || 0).toFixed(1)}</td>
                 <td class="mono">${(c.tx || 0).toFixed(1)}</td>
-                <td class="mono">${c.limit ? c.limit.toLocaleString() : '—'}</td>
+                <td class="mono">${c.upMbps ? c.upMbps + ' Mbps' : '∞'}</td>
+                <td class="mono">${c.downMbps ? c.downMbps + ' Mbps' : '∞'}</td>
+                <td>${c.profileId ? escapeHtml(state.hotspotProfiles?.find(p=>p.id===c.profileId)?.name || c.profileId) : '—'}</td>
+                <td>${c.source === 'hotspot' ? '<span class="badge">Hotspot</span>' : '<span class="badge">Manual</span>'}</td>
+                <td>${escapeHtml(c.note || '—')}</td>
                 <td>${statusBadge}</td>
                 ${isAdmin ? `
                 <td>
                     <div class="actions-cell">
                         ${c.online && !c.blocked ? `<button class="btn btn-secondary btn-sm" data-action="kick" title="Kick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h9"></path></svg></button>` : ''}
                         ${!c.blocked ? `<button class="btn btn-secondary btn-sm" data-action="block" title="Blokir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><circle cx="12" cy="12" r="10"></circle><path d="M4.9 4.9l14.2 14.2"></path></svg></button>` : `<button class="btn btn-success btn-sm" data-action="unblock" title="Buka Blokir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M9 12l2 2 4-4M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"></path></svg></button>`}
-                        <button class="btn btn-secondary btn-sm" data-action="qos" title="QoS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M4 17V4h16v13"></path><path d="M8 9h8M8 13h8"></path></svg></button>
+                        <button class="btn btn-secondary btn-sm" data-action="edit" title="Edit bandwidth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="12" height="12"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg></button>
                     </div>
                 </td>` : ''}
             </tr>
@@ -1534,10 +1553,12 @@ function renderClientsTable(state) {
                 if (action === 'kick') doKickClient(id);
                 else if (action === 'block') doBlockClient(id);
                 else if (action === 'unblock') doUnblockClient(id);
-                else if (action === 'qos') openQoSModal(id);
+                else if (action === 'edit') openClientModal(id);
             });
         });
     }
+
+    if (typeof updateNavHotspotCount === 'function') updateNavHotspotCount(state);
 }
 
 async function doKickClient(id) {
@@ -1566,26 +1587,342 @@ async function doUnblockClient(id) {
     } catch (e) { showToast('Gagal', 'error', e.message); }
 }
 
-function openQoSModal(id) {
-    const client = stateCache.clients.find(c => c.id === id);
-    if (!client) return;
+function openClientModal(id) {
+    const client = id ? stateCache.clients.find(c => c.id === id) : null;
+    const isEdit = !!client;
+    const aps = stateCache.aps || [];
+    const c = client || {};
     openModal(`
-        <div class="modal-head"><h2 id="modalTitle">Atur Limit Bandwidth</h2><p>${escapeHtml(client.hostname)} · ${escapeHtml(client.ip)}</p><button class="icon-btn" onclick="closeModal()" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div>
-        <form class="modal-body" id="qosForm">
-            <label class="field-block"><span>Limit (kbps, 0 = unlimited)</span><input name="limit" type="number" value="${client.limit || 0}" min="0" max="1000000" step="64"></label>
-            <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button><button type="submit" class="btn btn-primary">Terapkan</button></div>
+        <div class="modal-head"><h2 id="modalTitle">${isEdit ? 'Edit Client / Bandwidth' : 'Tambah Client / User Bandwidth'}</h2><p>${isEdit ? escapeHtml(c.hostname) + ' · ' + escapeHtml(c.ip) : 'Isi data client baru'}</p><button class="icon-btn" onclick="closeModal()" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div>
+        ${c.source==='hotspot' ? '<div class="alert-info" style="padding:10px 12px;border-radius:8px;background:rgba(var(--accent-rgb,19,110,255),.08);margin:0 20px">Client dari Hotspot (<b>' + escapeHtml(stateCache.hotspotProfiles?.find(p=>p.id===c.profileId)?.name||'') + '</b>). Perubahan Mbps di sini adalah <b>override</b> — tidak ikut di-sync saat jurusan diubah.</div>' : ''}
+        <form class="modal-body" id="clientForm">
+            <label class="field-block"><span>Nama Client / User *</span><input name="hostname" value="${escapeHtml(c.hostname || '')}" required maxlength="60" placeholder="mis. PC-TJKT-03"></label>
+            <label class="field-block"><span>IP Address *</span><input name="ip" value="${escapeHtml(c.ip || '')}" required pattern="^(\\d{1,3}\\.){3}\\d{1,3}$" placeholder="192.168.20.13"></label>
+            <label class="field-block"><span>MAC Address</span><input name="mac" value="${escapeHtml(c.mac || '')}" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF"></label>
+            <label class="field-block"><span>AP / Access Point</span><select name="apId"><option value="">— Pilih AP —</option>${aps.map(a => `<option value="${a.id}" ${c.apId === a.id ? 'selected' : ''}>${escapeHtml(a.name + ' (' + a.location + ')')}</option>`).join('')}</select></label>
+            <div class="grid-2">
+                <label class="field-block"><span>Max Upload (Mbps, 0=∞)</span><input name="upMbps" type="number" value="${c.upMbps ?? 0}" min="0" max="1000" step="1" placeholder="5"></label>
+                <label class="field-block"><span>Max Download (Mbps, 0=∞)</span><input name="downMbps" type="number" value="${c.downMbps ?? 0}" min="0" max="1000" step="1" placeholder="10"></label>
+            </div>
+            <label class="field-block"><span>Status</span><select name="status"><option value="aktif" ${!c.blocked ? 'selected' : ''}>Aktif</option><option value="nonaktif" ${c.blocked ? 'selected' : ''}>Nonaktif</option></select></label>
+            <label class="field-block"><span>Keterangan</span><input name="note" value="${escapeHtml(c.note || '')}" maxlength="120" placeholder="opsional"></label>
+            ${isEdit ? '<button type="button" class="btn btn-danger" id="btnDelClient" style="margin-bottom:12px">Hapus Client</button>' : ''}
+            <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button><button type="submit" class="btn btn-primary">${isEdit ? 'Simpan Perubahan' : 'Tambah'}</button></div>
         </form>
     `);
-    $('#qosForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        const limit = Number(new FormData(e.target).get('limit'));
+    $('#btnDelClient')?.addEventListener('click', async () => {
+        if (!confirm('Hapus client ini permanen?')) return;
         try {
-            const data = await apiFetch('/api/action', { method: 'POST', body: JSON.stringify({ action: 'set_qos', payload: { id, limit } }) });
-            showToast('QoS diperbarui', 'success', data.message);
-            closeModal();
-            renderClients();
+            const data = await apiFetch('/api/action', { method: 'POST', body: JSON.stringify({ action: 'delete_client', payload: { id: client.id } }) });
+            showToast('Client dihapus', 'success', data.message);
+            closeModal(); renderClients();
+        } catch (e) { showToast('Gagal', 'error', e.message); }
+    });
+    $('#clientForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {
+            hostname: fd.get('hostname'), ip: fd.get('ip'), mac: fd.get('mac'),
+            apId: fd.get('apId'), upMbps: Number(fd.get('upMbps')), downMbps: Number(fd.get('downMbps')),
+            status: fd.get('status'), note: fd.get('note')
+        };
+        if (isEdit) payload.id = client.id;
+        try {
+            const data = await apiFetch('/api/action', { method: 'POST', body: JSON.stringify({ action: isEdit ? 'update_client' : 'add_client', payload }) });
+            showToast(isEdit ? 'Bandwidth diperbarui' : 'Client ditambahkan', 'success', data.message);
+            closeModal(); renderClients();
         } catch (err) { showToast('Gagal', 'error', err.message); }
     });
+}
+
+function exportQueueRsc() {
+    const lines = stateCache.clients.filter(c => !c.blocked).map(c => {
+        const up = c.upMbps > 0 ? c.upMbps + 'M' : '0';
+        const down = c.downMbps > 0 ? c.downMbps + 'M' : '0';
+        const name = c.hostname.replace(/[^\w.-]/g, '_');
+        return '/queue simple add name="' + name + '" target=' + c.ip + ' max-limit=' + up + '/' + down + ' comment="' + (c.note || '') + '"';
+    });
+    if (!lines.length) { showToast('Tidak ada client', 'error'); return; }
+    const rsc = '/log info "Exported from SMK NOC Dashboard"\n' + lines.join('\n') + '\n';
+    const blob = new Blob([rsc], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'simple-queue.rsc';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Queue diekspor', 'success', lines.length + ' client');
+}
+
+
+/* -------------------------------------------------------------------------
+   Hotspot & Kelas page (Jurusan CRUD + User WiFi + Captive Portal)
+   ---------------------------------------------------------------------- */
+
+let hotspotTab = 'profiles';
+
+async function renderHotspot() {
+    const state = await fetchState();
+    stateCache = state;
+    renderHotspotContent(state);
+}
+
+function renderHotspotContent(state) {
+    const isAdmin = currentUser.role === 'admin';
+    const profiles = state.hotspotProfiles || [];
+    const users = state.hotspotUsers || [];
+    const tabs = [
+        ['profiles', 'Jurusan / Class', profiles.length],
+        ['users', 'Akun WiFi', users.filter(u => u.profileId && profiles.find(p=>p.id===u.profileId)).length],
+        ['portal', 'Captive Portal', '']
+    ];
+    els.view.innerHTML = `
+        <div class="section-head">
+            <div>
+                <h2>Hotspot & Kelas</h2>
+                <p>Manajemen jurusan, akun login WiFi, dan captive portal</p>
+            </div>
+        </div>
+        <div class="page-tabs" style="display:flex;gap:8px;margin-bottom:16px">
+            ${tabs.map(t => `<button class="btn ${hotspotTab===t[0]?'btn-primary':'btn-secondary'}" data-tab="${t[0]}">${t[1]} ${t[2]!==''?`<span class="nav-count">${t[2]}</span>`:''}</button>`).join('')}
+        </div>
+        <div id="hotspotBody"></div>
+    `;
+    $$('.page-tabs [data-tab]').forEach(btn => btn.addEventListener('click', () => {
+        hotspotTab = btn.dataset.tab;
+        renderHotspotContent(state);
+    }));
+    const body = $('#hotspotBody');
+
+    if (hotspotTab === 'profiles') renderProfilesTab(state, body, isAdmin);
+    else if (hotspotTab === 'users') renderUsersTab(state, body, isAdmin);
+    else renderPortalTab(state, body);
+}
+
+/* ---------- Tab 1: Jurusan / Class ---------- */
+function renderProfilesTab(state, body, isAdmin) {
+    const profiles = state.hotspotProfiles || [];
+    const userCount = p => (state.hotspotUsers || []).filter(u => u.profileId === p.id).length;
+    body.innerHTML = `
+        <section class="surface">
+            <div class="section-head">
+                <div><h2>Jurusan / Class Hotspot</h2><p>Kecepatan bandwidth default per jurusan — otomatis sync ke client hotspot</p></div>
+                ${isAdmin ? '<button class="btn btn-primary" id="btnAddProfile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 5v14M5 12h14"></path></svg> Tambah Jurusan</button>' : ''}
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Jurusan</th><th>Prefix</th><th>Max Up</th><th>Max Down</th><th>Shared Users</th><th>Akun</th><th>Status</th>${isAdmin?'<th>Aksi</th>':''}</tr></thead>
+                    <tbody>
+                        ${profiles.map(p => `
+                        <tr>
+                            <td>${escapeHtml(p.name)}<div class="sub">${escapeHtml(p.note||'')}</div></td>
+                            <td class="mono">${escapeHtml(p.prefix||'—')}</td>
+                            <td class="mono">${p.upMbps} Mbps</td>
+                            <td class="mono">${p.downMbps} Mbps</td>
+                            <td class="mono">${p.sharedUsers}</td>
+                            <td>${userCount(p)}</td>
+                            <td>${p.active?'<span class="badge badge-success">Aktif</span>':'<span class="badge badge-danger">Nonaktif</span>'}</td>
+                            ${isAdmin?`<td><div class="actions-cell">
+                                <button class="btn btn-secondary btn-sm" data-prof-edit="${p.id}" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg></button>
+                                <button class="btn btn-secondary btn-sm" data-prof-gen="${p.id}" title="Generate User"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><path d="M14 2v6h6"></path></svg></button>
+                                <button class="btn btn-secondary btn-sm" data-prof-del="${p.id}" title="Hapus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>
+                            </div></td>`:''}
+                        </tr>`).join('') || '<tr><td colspan="9" class="empty">Belum ada jurusan.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    `;
+    if (isAdmin) {
+        $('#btnAddProfile')?.addEventListener('click', () => openProfileModal(null));
+        $$('[data-prof-edit]').forEach(b => b.addEventListener('click', () => { const p = state.hotspotProfiles.find(x=>x.id===b.dataset.profEdit); openProfileModal(p); }));
+        $$('[data-prof-gen]').forEach(b => b.addEventListener('click', () => openGenerateModal(state.hotspotProfiles.find(x=>x.id===b.dataset.profGen))));
+        $$('[data-prof-del]').forEach(b => b.addEventListener('click', async () => {
+            const p = state.hotspotProfiles.find(x=>x.id===b.dataset.profDel);
+            try {
+                const data = await apiFetch('/api/action', {method:'POST', body:JSON.stringify({action:'delete_profile', payload:{id:p.id}})});
+                showToast('Jurusan dihapus','success',data.message); renderHotspot();
+            } catch(e){showToast('Gagal','error',e.message);}
+        }));
+    }
+    updateNavHotspotCount(state);
+}
+
+function openProfileModal(p) {
+    const isEdit = !!p;
+    openModal(`
+        <div class="modal-head"><h2 id="modalTitle">${isEdit?'Edit Jurusan':'Tambah Jurusan'}</h2><p>${isEdit?escapeHtml(p.name):'Buat class/jurusan hotspot'}</p><button class="icon-btn" onclick="closeModal()" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div>
+        <form class="modal-body" id="profileForm">
+            <label class="field-block"><span>Nama Jurusan / Class *</span><input name="name" value="${escapeHtml(p?.name||'')}" required maxlength="60" placeholder="mis. XII TKJ 1"></label>
+            <label class="field-block"><span>Kode / Prefix</span><input name="prefix" value="${escapeHtml(p?.prefix||'')}" maxlength="10" placeholder="TKJ"></label>
+            <div class="grid-2">
+                <label class="field-block"><span>Max Upload (Mbps)</span><input name="upMbps" type="number" value="${p?.upMbps??5}" min="0" max="1000" step="1"></label>
+                <label class="field-block"><span>Max Download (Mbps)</span><input name="downMbps" type="number" value="${p?.downMbps??10}" min="0" max="1000" step="1"></label>
+            </div>
+            <label class="field-block"><span>Kuota Perangkat (Shared Users)</span><input name="sharedUsers" type="number" value="${p?.sharedUsers??30}" min="1" max="999" step="1"></label>
+            <label class="field-block"><span>Status</span><select name="active"><option value="true" ${p?.active!==false?'selected':''}>Aktif</option><option value="false" ${p?.active===false?'selected':''}>Nonaktif</option></select></label>
+            <label class="field-block"><span>Keterangan</span><input name="note" value="${escapeHtml(p?.note||'')}" maxlength="120" placeholder="opsional"></label>
+            <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button><button type="submit" class="btn btn-primary">${isEdit?'Simpan':'Tambah'}</button></div>
+        </form>
+    `);
+    $('#profileForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = { name:fd.get('name'), prefix:fd.get('prefix'), upMbps:Number(fd.get('upMbps')), downMbps:Number(fd.get('downMbps')), sharedUsers:Number(fd.get('sharedUsers')), active:fd.get('active')==='true', note:fd.get('note') };
+        if (isEdit) payload.id = p.id;
+        try {
+            const data = await apiFetch('/api/action', {method:'POST', body:JSON.stringify({action:isEdit?'update_profile':'add_profile', payload})});
+            showToast(isEdit?'Jurusan diperbarui':'Jurusan ditambahkan','success',data.message); closeModal(); renderHotspot();
+        } catch(err){showToast('Gagal','error',err.message);}
+    });
+}
+
+function openGenerateModal(prof) {
+    openModal(`
+        <div class="modal-head"><h2 id="modalTitle">Generate Akun WiFi</h2><p>${escapeHtml(prof.name)}</p><button class="icon-btn" onclick="closeModal()" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div>
+        <form class="modal-body" id="genForm">
+            <div class="grid-2">
+                <label class="field-block"><span>Jumlah User</span><input name="count" type="number" value="30" min="1" max="200"></label>
+                <label class="field-block"><span>Nomor Awal</span><input name="startNum" type="number" value="1" min="1"></label>
+            </div>
+            <label class="field-block"><span>Prefix Username</span><input name="prefix" value="${escapeHtml(prof.prefix||prof.name).toLowerCase()}" maxlength="10"></label>
+            <label class="field-block"><span>Password Default</span><input name="password" value="12345" maxlength="30"></label>
+            <p class="hint">Akan membuat user ${escapeHtml((prof.prefix||prof.name).toLowerCase())}001, ${escapeHtml((prof.prefix||prof.name).toLowerCase())}002, ... dengan bandwidth ${prof.upMbps}/${prof.downMbps} Mbps.</p>
+            <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button><button type="submit" class="btn btn-primary">Generate</button></div>
+        </form>
+    `);
+    $('#genForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+            const data = await apiFetch('/api/action', {method:'POST', body:JSON.stringify({action:'generate_hotspot_users', payload:{profileId:prof.id, count:Number(fd.get('count')), startNum:Number(fd.get('startNum')), prefix:fd.get('prefix'), password:fd.get('password')}})});
+            showToast('User dibuat','success',data.message); closeModal(); renderHotspot();
+        } catch(err){showToast('Gagal','error',err.message);}
+    });
+}
+
+/* ---------- Tab 2: Akun WiFi ---------- */
+function renderUsersTab(state, body, isAdmin) {
+    const profiles = state.hotspotProfiles || [];
+    const users = state.hotspotUsers || [];
+    const pname = id => profiles.find(p=>p.id===id)?.name || '—';
+    const prof = id => profiles.find(p=>p.id===id);
+    body.innerHTML = `
+        <section class="surface">
+            <div class="section-head">
+                <div><h2>Akun Login WiFi</h2><p>User/login captive portal per jurusan</p></div>
+                ${isAdmin ? '<button class="btn btn-primary" id="btnAddUser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 5v14M5 12h14"></path></svg> Tambah User</button>' : ''}
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Username</th><th>Nama Lengkap</th><th>NIS</th><th>Jurusan</th><th>Bandwidth</th><th>Status Login</th><th>Aktif</th>${isAdmin?'<th>Aksi</th>':''}</tr></thead>
+                    <tbody>
+                        ${users.map(u=>{ const pr=prof(u.profileId); return `
+                        <tr>
+                            <td class="mono">${escapeHtml(u.username)}</td>
+                            <td>${escapeHtml(u.fullName||'—')}</td>
+                            <td class="mono">${escapeHtml(u.nis||'—')}</td>
+                            <td>${escapeHtml(pname(u.profileId))}</td>
+                            <td class="mono">${pr?`${pr.upMbps}/${pr.downMbps} Mbps`:'—'}</td>
+                            <td>${u.sessionId?'<span class="badge badge-success">Online</span>':'<span class="badge">Offline</span>'}</td>
+                            <td>${u.active?'Aktif':'<span class="badge badge-danger">Nonaktif</span>'}</td>
+                            ${isAdmin?`<td><div class="actions-cell">
+                                <button class="btn btn-secondary btn-sm" data-user-edit="${u.id}" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg></button>
+                                ${u.sessionId?`<button class="btn btn-secondary btn-sm" data-user-logout="${u.id}" title="Logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button>`:''}
+                                <button class="btn btn-secondary btn-sm" data-user-del="${u.id}" title="Hapus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>
+                            </div></td>`:''}
+                        </tr>`;}).join('') || '<tr><td colspan="9" class="empty">Belum ada user.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    `;
+    if (isAdmin) {
+        $('#btnAddUser')?.addEventListener('click', () => openUserModal(null));
+        $$('[data-user-edit]').forEach(b => b.addEventListener('click', () => { const u=state.hotspotUsers.find(x=>x.id===b.dataset.userEdit); openUserModal(u); }));
+        $$('[data-user-logout]').forEach(b => b.addEventListener('click', async () => {
+            try { const data=await apiFetch('/api/action',{method:'POST',body:JSON.stringify({action:'hotspot_logout',payload:{userId:b.dataset.userLogout}})}); showToast('Logout','success',data.message); renderHotspot(); }
+            catch(e){showToast('Gagal','error',e.message);}
+        }));
+        $$('[data-user-del]').forEach(b => b.addEventListener('click', async () => {
+            if(!confirm('Hapus user ini?')) return;
+            try { const data=await apiFetch('/api/action',{method:'POST',body:JSON.stringify({action:'delete_hotspot_user',payload:{id:b.dataset.userDel}})}); showToast('User dihapus','success',data.message); renderHotspot(); }
+            catch(e){showToast('Gagal','error',e.message);}
+        }));
+    }
+}
+
+function openUserModal(u) {
+    const isEdit = !!u;
+    const profiles = (stateCache.hotspotProfiles||[]);
+    openModal(`
+        <div class="modal-head"><h2 id="modalTitle">${isEdit?'Edit User WiFi':'Tambah User WiFi'}</h2><button class="icon-btn" onclick="closeModal()" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></div>
+        <form class="modal-body" id="userForm">
+            <div class="grid-2">
+                <label class="field-block"><span>Username *</span><input name="username" value="${escapeHtml(u?.username||'')}" required maxlength="30"></label>
+                <label class="field-block"><span>Password *</span><input name="password" value="${isEdit?'':'12345'}" ${isEdit?'placeholder="Isi untuk ganti"':''} maxlength="30"></label>
+            </div>
+            <div class="grid-2">
+                <label class="field-block"><span>Nama Lengkap</span><input name="fullName" value="${escapeHtml(u?.fullName||'')}" maxlength="60"></label>
+                <label class="field-block"><span>NIS</span><input name="nis" value="${escapeHtml(u?.nis||'')}" maxlength="20"></label>
+            </div>
+            <label class="field-block"><span>Jurusan *</span><select name="profileId">${profiles.map(p=>`<option value="${p.id}" ${u?.profileId===p.id?'selected':''}>${escapeHtml(p.name)} (${p.upMbps}/${p.downMbps} Mbps)</option>`).join('')}</select></label>
+            <label class="field-block"><span>Status</span><select name="active"><option value="true" ${u?.active!==false?'selected':''}>Aktif</option><option value="false" ${u?.active===false?'selected':''}>Nonaktif</option></select></label>
+            <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button><button type="submit" class="btn btn-primary">${isEdit?'Simpan':'Tambah'}</button></div>
+        </form>
+    `);
+    $('#userForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = { username:fd.get('username'), password:fd.get('password'), fullName:fd.get('fullName'), nis:fd.get('nis'), profileId:fd.get('profileId'), active:fd.get('active')==='true' };
+        if (isEdit) payload.id = u.id;
+        try {
+            const data = await apiFetch('/api/action', {method:'POST', body:JSON.stringify({action:isEdit?'update_hotspot_user':'add_hotspot_user', payload})});
+            showToast(isEdit?'User diperbarui':'User ditambahkan','success',data.message); closeModal(); renderHotspot();
+        } catch(err){showToast('Gagal','error',err.message);}
+    });
+}
+
+/* ---------- Tab 3: Captive Portal (simulasi login) ---------- */
+function renderPortalTab(state, body) {
+    const profiles = (state.hotspotProfiles||[]).filter(p=>p.active);
+    body.innerHTML = `
+        <section class="surface" style="max-width:420px;margin:0 auto">
+            <div class="portal-hero" style="text-align:center;margin-bottom:16px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48" style="margin:0 auto"><path d="M5 12.55a11 11 0 0 1 14 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+                <h2>SMK-SISWA Hotspot</h2>
+                <p class="hint">Simulasi captive portal. Pilih jurusan, login, sistem mencatat ke Clients & Bandwidth.</p>
+            </div>
+            <form class="modal-body" id="portalForm">
+                <label class="field-block"><span>Jurusan / Class</span><select name="profileId"><option value="">— Pilih Jurusan —</option>${profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} · ${p.upMbps}/${p.downMbps} Mbps</option>`).join('')}</select></label>
+                <label class="field-block"><span>Username</span><input name="username" required placeholder="mis. tkj001"></label>
+                <label class="field-block"><span>Password</span><input name="password" type="password" required placeholder="••••••"></label>
+                <p class="hint">Daftar akun tersedia di tab "Akun WiFi". Atau coba: <b>siswa001</b> (TJKT), <b>siswa002</b> (RPL), <b>guru01</b> (Guru/Staf) — password <b>12345</b>.</p>
+                <div class="modal-foot"><button type="submit" class="btn btn-primary" style="width:100%">Login WiFi</button></div>
+            </form>
+        </section>
+    `;
+    $('#portalForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const profileId = fd.get('profileId');
+        if (!profileId) { showToast('Pilih jurusan','error'); return; }
+        try {
+            const data = await apiFetch('/api/action', {method:'POST', body:JSON.stringify({action:'hotspot_login', payload:{ username:fd.get('username'), password:fd.get('password') }})});
+            showToast('Login berhasil','success',data.message);
+            closeModal();
+            renderPortalTab(stateCache); // re-render
+            if (data.client) {
+                // jump to Clients page to show the new entry
+                setTimeout(()=> navigate('clients'), 1200);
+            }
+        } catch(err){ showToast('Login gagal','error',err.message); }
+    });
+}
+
+function updateNavHotspotCount(state) {
+    const online = (state.clients||[]).filter(c=>c.source==='hotspot'&&c.online).length;
+    const el = $('#navHotspotCount');
+    if (el) { el.textContent = online; el.hidden = online===0; }
 }
 
 /* -------------------------------------------------------------------------
@@ -2855,6 +3192,7 @@ function cacheElements() {
     els.netModeLabel = $('#netModeLabel');
     els.navApCount = $('#navApCount');
     els.navInvCount = $('#navInvCount');
+    els.navBlockCount = $('#navBlockCount');
     els.navExamDot = $('#navExamDot');
     els.toastHost = $('#toastHost');
     els.modalHost = $('#modalHost');
@@ -2907,6 +3245,149 @@ function bindEvents() {
         if (els.modalHost.children.length) { closeModal(); return; }
         if (currentPage === 'aps' && mapMode !== 'view') { mapMode = 'view'; renderAPs(); }
     });
+}
+
+async function renderBlockWeb() {
+    const state = await fetchState();
+    updateGlobalUI(state);
+    renderBlockWebContent(state);
+}
+
+function renderBlockWebContent(state) {
+    const isAdmin = currentUser.role === 'admin';
+    const list = state.webBlocks || [];
+    const active = list.filter(w => w.enabled).length;
+
+    els.view.innerHTML = `
+        <div class="section-head">
+            <div>
+                <h2>Block Web</h2>
+                <p>Blokir situs web lewat Layer7 firewall MikroTik — tempel URL, regexp siap pakai</p>
+            </div>
+            <div class="head-actions">
+                <span class="badge badge-success">${active} aktif</span>
+                <span class="badge badge-neutral">${list.length} total</span>
+                ${isAdmin ? '<button class="btn btn-ghost btn-sm" id="btnExportBlock">Ekspor .rsc</button>' : ''}
+            </div>
+        </div>
+
+        ${isAdmin ? `
+        <section class="surface" style="margin-bottom:12px;">
+            <div class="panel-head"><h3>Blokir Situs Baru</h3></div>
+            <div class="panel-pad">
+                <form id="blockForm" class="form-stack" autocomplete="off">
+                    <label class="field-block">
+                        <span>URL / Domain</span>
+                        <input type="text" id="blockUrl" placeholder="facebook.com atau https://www.youtube.com/watch?v=..." required>
+                        <small>Otomatis dinormalisasi jadi domain bersih.</small>
+                    </label>
+                    <label class="field-block">
+                        <span>Keterangan (opsional)</span>
+                        <input type="text" id="blockNote" maxlength="100" placeholder="Contoh: sosial media, diblokir saat jam belajar">
+                    </label>
+                    <button type="submit" class="btn btn-primary" id="btnAddBlock">Tambah / Blokir</button>
+                </form>
+            </div>
+        </section>` : ''}
+
+        <section class="surface">
+            <div class="panel-head"><h3>Daftar Situs Terblokir</h3><span class="muted">${list.length} entri</span></div>
+            <div class="panel-pad">
+                ${list.length ? `
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Domain</th>
+                                <th>Keterangan</th>
+                                <th>Regexp Layer7</th>
+                                <th>Ditambahkan</th>
+                                <th>Status</th>
+                                ${isAdmin ? '<th>Aksi</th>' : ''}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${list.map(w => `
+                            <tr>
+                                <td class="strong">${escapeHtml(w.domain)}</td>
+                                <td>${escapeHtml(w.note || '—')}</td>
+                                <td class="mono" style="font-size:0.7rem;">${escapeHtml(w.regexp)}</td>
+                                <td>${formatDate(w.createdAt)}</td>
+                                <td><span class="badge ${w.enabled ? 'badge-success' : 'badge-neutral'}">${w.enabled ? 'Aktif' : 'Nonaktif'}</span></td>
+                                ${isAdmin ? `<td class="actions-cell">
+                                    <button class="btn btn-sm btn-ghost" data-copy="${escapeHtml(w.regexp)}">Salin</button>
+                                    <button class="btn btn-sm btn-ghost" data-toggle="${w.id}">${w.enabled ? 'Matikan' : 'Aktifkan'}</button>
+                                    <button class="btn btn-sm btn-ghost" data-remove="${w.id}">Hapus</button>
+                                </td>` : ''}
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>` : '<div class="empty-state"><strong>Belum ada situs diblokir</strong><span>Tambahkan URL di form atas.</span></div>'}
+            </div>
+        </section>
+    `;
+
+    $('#blockForm')?.addEventListener('submit', doAddWebBlock);
+    $('#btnExportBlock')?.addEventListener('click', doExportWebBlocks);
+    $$('[data-toggle]').forEach(b => b.addEventListener('click', () => doToggleWebBlock(b.dataset.toggle)));
+    $$('[data-remove]').forEach(b => b.addEventListener('click', () => doRemoveWebBlock(b.dataset.remove)));
+    $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy); showToast('Regexp disalin', 'success', b.dataset.copy); }
+        catch (e) { showToast('Gagal menyalin', 'error', 'Browser menolak akses clipboard.'); }
+    }));
+}
+
+async function doAddWebBlock(e) {
+    e.preventDefault();
+    const btn = $('#btnAddBlock');
+    const url = $('#blockUrl').value.trim();
+    const note = $('#blockNote').value.trim();
+    if (!url) { showToast('URL kosong', 'error', 'Isi URL atau domain dulu.'); return; }
+    setLoading(btn, true);
+    try {
+        const data = await apiFetch('/api/action', { method: 'POST', body: JSON.stringify({ action: 'add_web_block', payload: { url, note } }) });
+        showToast('Situs diblokir', 'success', data.message);
+        renderBlockWeb();
+    } catch (err) {
+        showToast('Gagal memblokir', 'error', err.message);
+    } finally { setLoading(btn, false); }
+}
+
+async function doToggleWebBlock(id) {
+    try {
+        const data = await apiFetch('/api/action', { method: 'POST', body: JSON.stringify({ action: 'toggle_web_block', payload: { id } }) });
+        showToast('Status diubah', 'success', data.message);
+        renderBlockWeb();
+    } catch (err) { showToast('Gagal mengubah status', 'error', err.message); }
+}
+
+async function doRemoveWebBlock(id) {
+    if (!confirm('Hapus domain ini dari daftar blokir?')) return;
+    try {
+        const data = await apiFetch('/api/action', { method: 'POST', body: JSON.stringify({ action: 'remove_web_block', payload: { id } }) });
+        showToast('Blokir dihapus', 'success', data.message);
+        renderBlockWeb();
+    } catch (err) { showToast('Gagal menghapus', 'error', err.message); }
+}
+
+function doExportWebBlocks() {
+    const list = (stateCache?.webBlocks || []).filter(w => w.enabled);
+    if (!list.length) { showToast('Tidak ada data', 'error', 'Aktifkan minimal satu domain dulu.'); return; }
+    const lines = [
+        '# Block Web — dibuat ' + new Date().toLocaleString('id-ID'),
+        '# Tempel ke terminal MikroTik (WinBox > New Terminal)',
+        '/ip firewall layer7-protocol'
+    ];
+    list.forEach(w => lines.push(`add name=${w.name} regexp="${w.regexp}" comment="${w.note || 'block web'}"`));
+    lines.push('', '/ip firewall filter');
+    list.forEach(w => lines.push(`add chain=forward protocol=tcp dst-port=80,443 layer7-protocol=${w.name} action=reject reject-with=tcp-reset comment="block ${w.domain}"`));
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'block-web.rsc';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Ekspor selesai', 'success', list.length + ' domain siap ditempel ke MikroTik.');
 }
 
 async function init() {

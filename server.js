@@ -7,6 +7,7 @@
  */
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -67,6 +68,20 @@ function clean(value, max = 200) {
 
 function uid(prefix) {
     return `${prefix}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+}
+
+function extractDomain(input) {
+    const v = String(input || '').trim();
+    if (!v) return null;
+    let s = v;
+    try { s = new URL(v.includes('://') ? v : 'http://' + v).hostname; } catch (e) { return null; }
+    s = s.replace(/^www\./, '').split('/')[0].split(':')[0].toLowerCase();
+    if (!s || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(s)) return null;
+    return s;
+}
+
+function mkL7Regexp(domain) {
+    return `^.+(${domain.replace(/\./g, '\\.')}).*$`;
 }
 
 function json(res, status, payload) {
@@ -134,18 +149,18 @@ function seedState() {
     ];
 
     const clients = [
-        { id: 'cl-01', hostname: 'PC-TJKT-01', ip: '192.168.20.11', mac: 'D8:3A:DD:01:01:01', apId: 'ap-tjkt-01', rssi: -52, tx: 12.4, rx: 48.2, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-02', hostname: 'PC-TJKT-02', ip: '192.168.20.12', mac: 'D8:3A:DD:01:01:02', apId: 'ap-tjkt-01', rssi: -61, tx: 4.8, rx: 22.1, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-03', hostname: 'Laptop-RPL-01', ip: '192.168.20.21', mac: 'D8:3A:DD:02:02:01', apId: 'ap-rpl-01', rssi: -47, tx: 28.5, rx: 96.4, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-04', hostname: 'Laptop-RPL-02', ip: '192.168.20.22', mac: 'D8:3A:DD:02:02:02', apId: 'ap-rpl-01', rssi: -66, tx: 1.2, rx: 8.8, limit: 2048, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-05', hostname: 'PC-LIB-01', ip: '192.168.20.41', mac: 'D8:3A:DD:04:04:01', apId: 'ap-lib-01', rssi: -58, tx: 0.4, rx: 3.1, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-06', hostname: 'Android-Siswa-01', ip: '192.168.20.101', mac: 'F2:11:22:33:44:01', apId: 'ap-rpl-01', rssi: -71, tx: 0.9, rx: 12.7, limit: 1024, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-07', hostname: 'Android-Siswa-02', ip: '192.168.20.102', mac: 'F2:11:22:33:44:02', apId: 'ap-tjkt-01', rssi: -74, tx: 0.3, rx: 5.2, limit: 0, blocked: true, online: false, lastSeen: t - 600000 },
-        { id: 'cl-08', hostname: 'PC-ADMIN-01', ip: '192.168.20.61', mac: 'D8:3A:DD:06:06:01', apId: 'ap-admin-01', rssi: -49, tx: 2.1, rx: 9.6, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-09', hostname: 'Printer-Admin', ip: '192.168.20.62', mac: 'D8:3A:DD:06:06:02', apId: 'ap-admin-01', rssi: -63, tx: 0.1, rx: 0.2, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-10', hostname: 'Laptop-Guru-01', ip: '192.168.20.81', mac: 'D8:3A:DD:08:08:01', apId: 'ap-staff-01', rssi: -45, tx: 6.7, rx: 31.4, limit: 0, blocked: false, online: true, lastSeen: t },
-        { id: 'cl-11', hostname: 'PC-MM-01', ip: '192.168.20.71', mac: 'D8:3A:DD:07:07:01', apId: 'ap-mm-01', rssi: -80, tx: 0, rx: 0, limit: 0, blocked: false, online: false, lastSeen: t - 5400000 },
-        { id: 'cl-12', hostname: 'Kiosk-Canteen', ip: '192.168.20.51', mac: 'D8:3A:DD:05:05:01', apId: 'ap-canteen-01', rssi: -85, tx: 0, rx: 0, limit: 0, blocked: false, online: false, lastSeen: t - 7200000 }
+        { id: 'cl-01', hostname: 'PC-TJKT-01', ip: '192.168.20.11', mac: 'D8:3A:DD:01:01:01', apId: 'ap-tjkt-01', rssi: -52, tx: 12.4, rx: 48.2, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-02', hostname: 'PC-TJKT-02', ip: '192.168.20.12', mac: 'D8:3A:DD:01:01:02', apId: 'ap-tjkt-01', rssi: -61, tx: 4.8, rx: 22.1, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-03', hostname: 'Laptop-RPL-01', ip: '192.168.20.21', mac: 'D8:3A:DD:02:02:01', apId: 'ap-rpl-01', rssi: -47, tx: 28.5, rx: 96.4, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-04', hostname: 'Laptop-RPL-02', ip: '192.168.20.22', mac: 'D8:3A:DD:02:02:02', apId: 'ap-rpl-01', rssi: -66, tx: 1.2, rx: 8.8, upMbps: 2, downMbps: 4, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-05', hostname: 'PC-LIB-01', ip: '192.168.20.41', mac: 'D8:3A:DD:04:04:01', apId: 'ap-lib-01', rssi: -58, tx: 0.4, rx: 3.1, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-06', hostname: 'Android-Siswa-01', ip: '192.168.20.101', mac: 'F2:11:22:33:44:01', apId: 'ap-rpl-01', rssi: -71, tx: 0.9, rx: 12.7, upMbps: 1, downMbps: 2, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-07', hostname: 'Android-Siswa-02', ip: '192.168.20.102', mac: 'F2:11:22:33:44:02', apId: 'ap-tjkt-01', rssi: -74, tx: 0.3, rx: 5.2, upMbps: 0, downMbps: 0, blocked: true, online: false, lastSeen: t - 600000 },
+        { id: 'cl-08', hostname: 'PC-ADMIN-01', ip: '192.168.20.61', mac: 'D8:3A:DD:06:06:01', apId: 'ap-admin-01', rssi: -49, tx: 2.1, rx: 9.6, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-09', hostname: 'Printer-Admin', ip: '192.168.20.62', mac: 'D8:3A:DD:06:06:02', apId: 'ap-admin-01', rssi: -63, tx: 0.1, rx: 0.2, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-10', hostname: 'Laptop-Guru-01', ip: '192.168.20.81', mac: 'D8:3A:DD:08:08:01', apId: 'ap-staff-01', rssi: -45, tx: 6.7, rx: 31.4, upMbps: 0, downMbps: 0, blocked: false, online: true, lastSeen: t },
+        { id: 'cl-11', hostname: 'PC-MM-01', ip: '192.168.20.71', mac: 'D8:3A:DD:07:07:01', apId: 'ap-mm-01', rssi: -80, tx: 0, rx: 0, upMbps: 0, downMbps: 0, blocked: false, online: false, lastSeen: t - 5400000 },
+        { id: 'cl-12', hostname: 'Kiosk-Canteen', ip: '192.168.20.51', mac: 'D8:3A:DD:05:05:01', apId: 'ap-canteen-01', rssi: -85, tx: 0, rx: 0, upMbps: 0, downMbps: 0, blocked: false, online: false, lastSeen: t - 7200000 }
     ];
 
     return {
@@ -188,7 +203,24 @@ function seedState() {
                 { id: 'rogue-01', ssid: 'SMK-WIFI-FREE', bssid: '02:11:22:33:44:55', channel: 6, rssi: -67, seenAt: nowIso(), note: 'SSID menyerupai jaringan sekolah' },
                 { id: 'rogue-02', ssid: 'LAB-RPL', bssid: '02:AA:BB:CC:DD:EE', channel: 11, rssi: -74, seenAt: nowIso(), note: 'SSID duplikat area Lab RPL' }
             ]
-        }
+        },
+        webBlocks: [
+            { id: uid('wb'), domain: 'facebook.com', name: 'block-facebook', regexp: mkL7Regexp('facebook.com'), enabled: true, note: 'Sosial media', createdAt: nowIso(), createdBy: 'admin' },
+            { id: uid('wb'), domain: 'youtube.com', name: 'block-youtube', regexp: mkL7Regexp('youtube.com'), enabled: false, note: 'Video streaming', createdAt: nowIso(), createdBy: 'admin' }
+        ],
+        hotspotProfiles: [
+            { id: 'hp-tkjkt', name: 'TJKT', prefix: 'TJKT', upMbps: 5, downMbps: 10, sharedUsers: 36, active: true, note: 'Teknik Jaringan Komputer & Telekomunikasi' },
+            { id: 'hp-rpl', name: 'RPL', prefix: 'RPL', upMbps: 5, downMbps: 10, sharedUsers: 36, active: true, note: 'Rekayasa Perangkat Lunak' },
+            { id: 'hp-mm', name: 'Multimedia', prefix: 'MM', upMbps: 3, downMbps: 5, sharedUsers: 30, active: true, note: 'Multimedia' },
+            { id: 'hp-tkr', name: 'TKR', prefix: 'TKR', upMbps: 2, downMbps: 5, sharedUsers: 30, active: true, note: 'Teknik Kendaraan Ringan' },
+            { id: 'hp-ak', name: 'Akuntansi', prefix: 'AK', upMbps: 2, downMbps: 5, sharedUsers: 30, active: true, note: 'Akuntansi' },
+            { id: 'hp-guru', name: 'Guru/Staf', prefix: 'GURU', upMbps: 10, downMbps: 20, sharedUsers: 20, active: true, note: 'Guru dan staf sekolah' }
+        ],
+        hotspotUsers: [
+            { id: uid('hu'), username: 'siswa001', password: '12345', profileId: 'hp-tkjkt', fullName: 'Andi Pratama', nis: '6720240001', active: true, createdAt: nowIso(), sessionId: null },
+            { id: uid('hu'), username: 'siswa002', password: '12345', profileId: 'hp-rpl', fullName: 'Budi Santoso', nis: '6720240002', active: true, createdAt: nowIso(), sessionId: null },
+            { id: uid('hu'), username: 'guru01', password: 'guru123', profileId: 'hp-guru', fullName: 'Drs. Sutomo', nis: '', active: true, createdAt: nowIso(), sessionId: null }
+        ]
     };
 }
 
@@ -225,6 +257,38 @@ function applyDefaults(s) {
     s.security = s.security || { lastScan: null, findings: [], rogues: [] };
     s.security.findings = s.security.findings || [];
     s.security.rogues = s.security.rogues || [];
+    if (!Array.isArray(s.webBlocks)) { s.webBlocks = []; stateMigrated = true; }
+    if (!Array.isArray(s.hotspotProfiles)) {
+        s.hotspotProfiles = [
+            { id: 'hp-tkjkt', name: 'TJKT', prefix: 'TJKT', upMbps: 5, downMbps: 10, sharedUsers: 36, active: true, note: 'Teknik Jaringan Komputer & Telekomunikasi' },
+            { id: 'hp-rpl', name: 'RPL', prefix: 'RPL', upMbps: 5, downMbps: 10, sharedUsers: 36, active: true, note: 'Rekayasa Perangkat Lunak' },
+            { id: 'hp-mm', name: 'Multimedia', prefix: 'MM', upMbps: 3, downMbps: 5, sharedUsers: 30, active: true, note: 'Multimedia' },
+            { id: 'hp-tkr', name: 'TKR', prefix: 'TKR', upMbps: 2, downMbps: 5, sharedUsers: 30, active: true, note: 'Teknik Kendaraan Ringan' },
+            { id: 'hp-ak', name: 'Akuntansi', prefix: 'AK', upMbps: 2, downMbps: 5, sharedUsers: 30, active: true, note: 'Akuntansi' },
+            { id: 'hp-guru', name: 'Guru/Staf', prefix: 'GURU', upMbps: 10, downMbps: 20, sharedUsers: 20, active: true, note: 'Guru dan staf sekolah' }
+        ];
+        stateMigrated = true;
+    }
+    if (!Array.isArray(s.hotspotUsers)) {
+        s.hotspotUsers = [
+            { id: uid('hu'), username: 'siswa001', password: '12345', profileId: 'hp-tkjkt', fullName: 'Andi Pratama', nis: '6720240001', active: true, createdAt: nowIso(), sessionId: null },
+            { id: uid('hu'), username: 'siswa002', password: '12345', profileId: 'hp-rpl', fullName: 'Budi Santoso', nis: '6720240002', active: true, createdAt: nowIso(), sessionId: null },
+            { id: uid('hu'), username: 'guru01', password: 'guru123', profileId: 'hp-guru', fullName: 'Drs. Sutomo', nis: '', active: true, createdAt: nowIso(), sessionId: null }
+        ];
+        stateMigrated = true;
+    }
+    (s.clients || []).forEach((c) => {
+        if (!Number.isFinite(Number(c.upMbps)) || !Number.isFinite(Number(c.downMbps))) {
+            const legacy = Number(c.limit) || 0;            // kbps lama -> Mbps
+            c.upMbps = legacy ? legacy / 1024 : 0;
+            c.downMbps = legacy ? legacy / 1024 : 0;
+            delete c.limit;
+            stateMigrated = true;
+        }
+        if (c.note == null) c.note = '';
+        if (c.source == null) c.source = 'manual';
+        if (c.profileId == null) c.profileId = null;
+    });
     (s.aps || []).forEach((ap, i) => {
         const fallback = DEFAULT_MAP_POSITIONS[i % DEFAULT_MAP_POSITIONS.length];
         if (!Number.isFinite(Number(ap.mapX))) {
@@ -346,6 +410,9 @@ function sanitizedState(user) {
         labSchedules: state.labSchedules,
         exam: state.exam,
         security: state.security,
+        webBlocks: state.webBlocks,
+        hotspotProfiles: state.hotspotProfiles,
+        hotspotUsers: state.hotspotUsers.map(u => ({ ...u, password: u.password ? '********' : '' })),
         settings: {
             ...state.settings,
             router: { ...state.settings.router, password: state.settings.router.password ? '********' : '' }
@@ -611,9 +678,37 @@ function normalizeLabSchedule(body) {
     return sch;
 }
 
+function normalizeClient(body, existing = {}) {
+    const c = {
+        hostname: clean(body.hostname, 60),
+        ip: clean(body.ip, 15),
+        mac: clean(body.mac, 17).toUpperCase(),
+        apId: clean(body.apId, 40) || existing.apId || '',
+        upMbps: Number(body.upMbps),
+        downMbps: Number(body.downMbps),
+        note: clean(body.note, 120)
+    };
+    if (!c.hostname) throw new Error('Nama client wajib diisi.');
+    if (!isIPv4(c.ip)) throw new Error('IP address tidak valid.');
+    if (c.mac && !isMac(c.mac)) throw new Error('Format MAC harus AA:BB:CC:DD:EE:FF.');
+    for (const [label, v] of [['Max Upload', c.upMbps], ['Max Download', c.downMbps]]) {
+        if (!Number.isFinite(v) || v < 0 || v > 1000) throw new Error(`${label} harus angka 0–1000 Mbps (0 = unlimited).`);
+    }
+    return c;
+}
+
+function assertClientUnique(c, selfId) {
+    const dupIp = state.clients.find((x) => x.id !== selfId && x.ip === c.ip);
+    if (dupIp) throw new Error(`IP ${c.ip} sudah dipakai ${dupIp.hostname}.`);
+    if (c.mac) {
+        const dupMac = state.clients.find((x) => x.id !== selfId && x.mac === c.mac);
+        if (dupMac) throw new Error(`MAC ${c.mac} sudah dipakai ${dupMac.hostname}.`);
+    }
+}
+
 async function handleAction(user, action, payload = {}) {
     const actor = user.username;
-    const adminOnly = ['add_ap', 'update_ap', 'update_ap_position', 'delete_ap', 'reboot_ap', 'discover', 'scan_aps', 'kick_client', 'block_client', 'unblock_client', 'set_qos', 'update_settings', 'add_ticket', 'update_ticket', 'security_scan', 'add_user', 'update_user_role', 'delete_user', 'clear_logs', 'add_inventory', 'edit_inventory', 'delete_inventory', 'update_inventory_status', 'import_inventory_from_ap', 'add_loan', 'return_loan', 'delete_loan', 'add_lab_schedule', 'edit_lab_schedule', 'delete_lab_schedule'];
+    const adminOnly = ['add_ap', 'update_ap', 'update_ap_position', 'delete_ap', 'reboot_ap', 'discover', 'scan_aps', 'kick_client', 'block_client', 'unblock_client', 'add_client', 'update_client', 'delete_client', 'add_profile', 'update_profile', 'delete_profile', 'add_hotspot_user', 'update_hotspot_user', 'delete_hotspot_user', 'generate_hotspot_users', 'hotspot_login', 'hotspot_logout', 'update_settings', 'add_ticket', 'update_ticket', 'security_scan', 'add_web_block', 'remove_web_block', 'toggle_web_block', 'add_user', 'update_user_role', 'delete_user', 'clear_logs', 'add_inventory', 'edit_inventory', 'delete_inventory', 'update_inventory_status', 'import_inventory_from_ap', 'add_loan', 'return_loan', 'delete_loan', 'add_lab_schedule', 'edit_lab_schedule', 'delete_lab_schedule'];
     if (adminOnly.includes(action) && user.role !== 'admin') {
         return { status: 403, body: { ok: false, error: 'Akses ditolak: hanya Admin/Teknisi.' } };
     }
@@ -720,15 +815,205 @@ async function handleAction(user, action, payload = {}) {
             await save();
             return { body: { ok: true, message: `${c.hostname} dibuka.` } };
         }
-        case 'set_qos': {
+        case 'add_client': {
+            const c = normalizeClient(payload);
+            assertClientUnique(c, null);
+            const entry = {
+                id: uid('cl'),
+                ...c,
+                rssi: 0, tx: 0, rx: 0,
+                blocked: payload.status === 'nonaktif',
+                online: false,
+                lastSeen: Date.now(),
+                source: 'manual', profileId: null
+            };
+            state.clients.push(entry);
+            addLog('info', actor, 'add_client', entry.hostname, `${entry.ip} · Up ${entry.upMbps} Mbps / Down ${entry.downMbps} Mbps`);
+            await save();
+            return { body: { ok: true, client: entry, message: `${entry.hostname} ditambahkan (Up ${entry.upMbps} / Down ${entry.downMbps} Mbps).` } };
+        }
+        case 'update_client': {
+            const idx = state.clients.findIndex((x) => x.id === payload.id);
+            if (idx < 0) throw new Error('Client tidak ditemukan.');
+            const current = state.clients[idx];
+            const c = normalizeClient({ ...current, ...payload }, current);
+            assertClientUnique(c, current.id);
+            const updated = {
+                ...current,
+                ...c,
+                blocked: payload.status ? payload.status === 'nonaktif' : current.blocked
+            };
+            if (updated.blocked) updated.online = false;
+            state.clients[idx] = updated;
+            addLog('info', actor, 'update_client', updated.hostname, `Up ${updated.upMbps} Mbps / Down ${updated.downMbps} Mbps · ${updated.blocked ? 'Nonaktif' : 'Aktif'}`);
+            await save();
+            return { body: { ok: true, client: updated, message: `Bandwidth ${updated.hostname} diperbarui (Up ${updated.upMbps} / Down ${updated.downMbps} Mbps).` } };
+        }
+        case 'delete_client': {
             const c = state.clients.find((x) => x.id === payload.id);
             if (!c) throw new Error('Client tidak ditemukan.');
-            const limit = Number(payload.limit);
-            if (!Number.isInteger(limit) || limit < 0 || limit > 1000000) throw new Error('Limit bandwidth tidak valid (kbps).');
-            c.limit = limit;
-            addLog('info', actor, 'set_qos', c.hostname, limit ? `Limit ${limit} kbps` : 'Limit dihapus');
+            state.clients = state.clients.filter((x) => x.id !== payload.id);
+            addLog('warning', actor, 'delete_client', c.hostname, `${c.ip} dihapus dari daftar`);
             await save();
-            return { body: { ok: true, message: limit ? `Limit ${limit} kbps diterapkan.` : 'Limit bandwidth dihapus.' } };
+            return { body: { ok: true, message: `${c.hostname} dihapus.` } };
+        }
+        /* --- Hotspot: Profile / Jurusan CRUD --- */
+        case 'add_profile': {
+            const name = clean(payload.name, 60);
+            if (!name) throw new Error('Nama jurusan wajib diisi.');
+            const prefix = clean(payload.prefix, 10).toUpperCase();
+            if (state.hotspotProfiles.some(p => p.name.toLowerCase() === name.toLowerCase())) throw new Error(`Jurusan ${name} sudah ada.`);
+            const up = Number(payload.upMbps), down = Number(payload.downMbps);
+            if (!Number.isFinite(up) || up < 0 || up > 1000) throw new Error('Max Upload 0–1000 Mbps.');
+            if (!Number.isFinite(down) || down < 0 || down > 1000) throw new Error('Max Download 0–1000 Mbps.');
+            const shared = Number(payload.sharedUsers) || 1;
+            if (shared < 1 || shared > 999) throw new Error('Shared users 1–999.');
+            const p = { id: uid('hp'), name, prefix, upMbps: up, downMbps: down, sharedUsers: shared, active: payload.active !== false, note: clean(payload.note, 120) };
+            state.hotspotProfiles.push(p);
+            addLog('info', actor, 'add_profile', p.name, `Up ${p.upMbps} / Down ${p.downMbps} Mbps · shared ${p.sharedUsers}`);
+            await save();
+            return { body: { ok: true, profile: p, message: `Jurusan ${p.name} ditambahkan.` } };
+        }
+        case 'update_profile': {
+            const idx = state.hotspotProfiles.findIndex(p => p.id === payload.id);
+            if (idx < 0) throw new Error('Jurusan tidak ditemukan.');
+            const cur = state.hotspotProfiles[idx];
+            const name = clean(payload.name, 60);
+            if (!name) throw new Error('Nama jurusan wajib diisi.');
+            if (state.hotspotProfiles.some(p => p.id !== cur.id && p.name.toLowerCase() === name.toLowerCase())) throw new Error(`Jurusan ${name} sudah ada.`);
+            const up = Number(payload.upMbps), down = Number(payload.downMbps);
+            if (!Number.isFinite(up) || up < 0 || up > 1000) throw new Error('Max Upload 0–1000 Mbps.');
+            if (!Number.isFinite(down) || down < 0 || down > 1000) throw new Error('Max Download 0–1000 Mbps.');
+            const shared = Number(payload.sharedUsers) || 1;
+            const p = { ...cur, name, prefix: clean(payload.prefix, 10).toUpperCase() || cur.prefix, upMbps: up, downMbps: down, sharedUsers: shared, active: payload.active !== undefined ? !!payload.active : cur.active, note: clean(payload.note, 120) };
+            state.hotspotProfiles[idx] = p;
+            // Auto-update all hotspot clients in this profile
+            let updated = 0;
+            state.clients.forEach(c => {
+                if (c.profileId === p.id && c.source === 'hotspot') {
+                    c.upMbps = p.upMbps; c.downMbps = p.downMbps; updated++;
+                }
+            });
+            addLog('info', actor, 'update_profile', p.name, `Up ${p.upMbps} / Down ${p.downMbps} Mbps${updated ? ` · ${updated} client diupdate` : ''}`);
+            await save();
+            return { body: { ok: true, profile: p, message: `Jurusan ${p.name} diperbarui${updated ? `, ${updated} client sync` : ''}.` } };
+        }
+        case 'delete_profile': {
+            const p = state.hotspotProfiles.find(x => x.id === payload.id);
+            if (!p) throw new Error('Jurusan tidak ditemukan.');
+            const userCount = state.hotspotUsers.filter(u => u.profileId === p.id).length;
+            if (userCount > 0) throw new Error(`Tidak bisa hapus: masih ada ${userCount} user di jurusan ini.`);
+            state.hotspotProfiles = state.hotspotProfiles.filter(x => x.id !== payload.id);
+            addLog('warning', actor, 'delete_profile', p.name, 'Jurusan dihapus');
+            await save();
+            return { body: { ok: true, message: `Jurusan ${p.name} dihapus.` } };
+        }
+        /* --- Hotspot: User WiFi CRUD + Generate --- */
+        case 'add_hotspot_user': {
+            const username = clean(payload.username, 30);
+            if (!username) throw new Error('Username wajib diisi.');
+            const password = clean(payload.password, 30);
+            if (!password) throw new Error('Password wajib diisi.');
+            if (state.hotspotUsers.some(u => u.username.toLowerCase() === username.toLowerCase())) throw new Error(`Username ${username} sudah ada.`);
+            const profileId = clean(payload.profileId, 40);
+            const prof = state.hotspotProfiles.find(p => p.id === profileId);
+            if (!prof) throw new Error('Jurusan/profile tidak ditemukan.');
+            const u = { id: uid('hu'), username, password, profileId, fullName: clean(payload.fullName, 60), nis: clean(payload.nis, 20), active: payload.active !== false, createdAt: nowIso(), sessionId: null };
+            state.hotspotUsers.push(u);
+            addLog('info', actor, 'add_hotspot_user', u.username, `${prof.name} · ${u.fullName}`);
+            await save();
+            return { body: { ok: true, user: { ...u, password: '********' }, message: `User ${u.username} ditambahkan ke ${prof.name}.` } };
+        }
+        case 'update_hotspot_user': {
+            const idx = state.hotspotUsers.findIndex(u => u.id === payload.id);
+            if (idx < 0) throw new Error('User tidak ditemukan.');
+            const cur = state.hotspotUsers[idx];
+            const username = clean(payload.username, 30);
+            if (!username) throw new Error('Username wajib diisi.');
+            if (state.hotspotUsers.some(u => u.id !== cur.id && u.username.toLowerCase() === username.toLowerCase())) throw new Error(`Username ${username} sudah ada.`);
+            const profileId = clean(payload.profileId, 40);
+            if (!state.hotspotProfiles.find(p => p.id === profileId)) throw new Error('Jurusan/profile tidak ditemukan.');
+            const password = payload.password && payload.password !== '********' ? clean(payload.password, 30) : cur.password;
+            const u = { ...cur, username, password, profileId, fullName: clean(payload.fullName, 60), nis: clean(payload.nis, 20), active: payload.active !== undefined ? !!payload.active : cur.active };
+            state.hotspotUsers[idx] = u;
+            addLog('info', actor, 'update_hotspot_user', u.username, `Profile: ${state.hotspotProfiles.find(p=>p.id===profileId)?.name}`);
+            await save();
+            return { body: { ok: true, user: { ...u, password: '********' }, message: `User ${u.username} diperbarui.` } };
+        }
+        case 'delete_hotspot_user': {
+            const u = state.hotspotUsers.find(x => x.id === payload.id);
+            if (!u) throw new Error('User tidak ditemukan.');
+            // Logout if active
+            if (u.sessionId) {
+                state.clients = state.clients.filter(c => c.id !== u.sessionId);
+            }
+            state.hotspotUsers = state.hotspotUsers.filter(x => x.id !== payload.id);
+            addLog('warning', actor, 'delete_hotspot_user', u.username, 'User dihapus');
+            await save();
+            return { body: { ok: true, message: `User ${u.username} dihapus.` } };
+        }
+        case 'generate_hotspot_users': {
+            const profileId = clean(payload.profileId, 40);
+            const prof = state.hotspotProfiles.find(p => p.id === profileId);
+            if (!prof) throw new Error('Jurusan tidak ditemukan.');
+            const count = Number(payload.count) || 0;
+            if (count < 1 || count > 200) throw new Error('Jumlah 1–200.');
+            const prefix = clean(payload.prefix, 10) || prof.prefix.toLowerCase();
+            const passDefault = clean(payload.password, 30) || '12345';
+            const startNum = Number(payload.startNum) || 1;
+            const created = [];
+            for (let i = 0; i < count; i++) {
+                const num = String(startNum + i).padStart(3, '0');
+                const username = `${prefix}${num}`;
+                if (state.hotspotUsers.some(u => u.username.toLowerCase() === username.toLowerCase())) continue;
+                const u = { id: uid('hu'), username, password: passDefault, profileId, fullName: `${prof.name} ${num}`, nis: '', active: true, createdAt: nowIso(), sessionId: null };
+                state.hotspotUsers.push(u);
+                created.push(u);
+            }
+            addLog('info', actor, 'generate_hotspot_users', prof.name, `${created.length} user dibuat (${prefix}001–${prefix}${String(startNum + created.length - 1).padStart(3, '0')})`);
+            await save();
+            return { body: { ok: true, count: created.length, message: `${created.length} user dibuat untuk ${prof.name}.` } };
+        }
+        /* --- Hotspot: Login/Logout (Captive Portal simulation) --- */
+        case 'hotspot_login': {
+            const username = clean(payload.username, 30);
+            const password = clean(payload.password, 30);
+            const u = state.hotspotUsers.find(x => x.username.toLowerCase() === username.toLowerCase());
+            if (!u || u.password !== password) throw new Error('Username atau password salah.');
+            if (!u.active) throw new Error('Akun dinonaktifkan.');
+            const prof = state.hotspotProfiles.find(p => p.id === u.profileId);
+            if (!prof || !prof.active) throw new Error('Jurusan tidak aktif.');
+            if (u.sessionId) throw new Error('Sudah login. Logout dulu.');
+            // Check shared users limit
+            const activeInProfile = state.hotspotUsers.filter(x => x.profileId === prof.id && x.sessionId).length;
+            if (activeInProfile >= prof.sharedUsers) throw new Error(`Kuota ${prof.name} penuh (${prof.sharedUsers} user).`);
+            // Create client entry
+            const ip = `10.10.${state.hotspotProfiles.indexOf(prof) + 1}.${100 + Math.floor(Math.random() * 150)}`;
+            const mac = Array.from({ length: 6 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0').toUpperCase()).join(':');
+            const client = {
+                id: uid('cl'), hostname: u.fullName || u.username, ip, mac,
+                apId: '', rssi: -50 - Math.floor(Math.random() * 30), tx: 0.5, rx: 2.0,
+                upMbps: prof.upMbps, downMbps: prof.downMbps,
+                blocked: false, online: true, lastSeen: Date.now(),
+                source: 'hotspot', profileId: prof.id, note: `Hotspot: ${prof.name}`,
+                hotspotUserId: u.id
+            };
+            state.clients.push(client);
+            u.sessionId = client.id;
+            addLog('info', actor, 'hotspot_login', u.username, `${prof.name} · ${ip} · Up ${prof.upMbps}/Down ${prof.downMbps} Mbps`);
+            await save();
+            return { body: { ok: true, client, message: `Login berhasil. ${u.fullName} (${prof.name}) — Up ${prof.upMbps}/Down ${prof.downMbps} Mbps.` } };
+        }
+        case 'hotspot_logout': {
+            const u = state.hotspotUsers.find(x => x.id === payload.userId);
+            if (!u) throw new Error('User tidak ditemukan.');
+            if (!u.sessionId) throw new Error('User tidak sedang login.');
+            const client = state.clients.find(c => c.id === u.sessionId);
+            state.clients = state.clients.filter(c => c.id !== u.sessionId);
+            u.sessionId = null;
+            addLog('info', actor, 'hotspot_logout', u.username, client ? `${client.ip} logout` : 'Logout');
+            await save();
+            return { body: { ok: true, message: `${u.username} logout.` } };
         }
         case 'exam_mode': {
             const active = !!payload.active;
@@ -998,6 +1283,33 @@ async function handleAction(user, action, payload = {}) {
             await save();
             return { body: { ok: true, message: 'Jadwal lab dihapus.' } };
         }
+        case 'add_web_block': {
+            const domain = extractDomain(payload.url || payload.domain);
+            if (!domain) throw new Error('URL/domain tidak valid. Contoh: facebook.com atau https://tiktok.com');
+            if (state.webBlocks.some((x) => x.domain === domain)) throw new Error(domain + ' sudah diblokir.');
+            const name = 'block-' + domain.split('.')[0];
+            const entry = { id: uid('wb'), domain, name, regexp: mkL7Regexp(domain), enabled: true, note: clean(payload.note, 100), createdAt: nowIso(), createdBy: actor };
+            state.webBlocks.unshift(entry);
+            addLog('warning', actor, 'add_web_block', domain, 'Layer7: ' + entry.regexp);
+            await save();
+            return { body: { ok: true, entry, message: domain + ' diblokir (Layer7).' } };
+        }
+        case 'remove_web_block': {
+            const idx = state.webBlocks.findIndex((x) => x.id === payload.id);
+            if (idx < 0) throw new Error('Block tidak ditemukan.');
+            const removed = state.webBlocks.splice(idx, 1)[0];
+            addLog('info', actor, 'remove_web_block', removed.domain, 'Layer7 block dihapus');
+            await save();
+            return { body: { ok: true, message: removed.domain + ' dihapus dari daftar blokir.' } };
+        }
+        case 'toggle_web_block': {
+            const entry = state.webBlocks.find((x) => x.id === payload.id);
+            if (!entry) throw new Error('Block tidak ditemukan.');
+            entry.enabled = !entry.enabled;
+            addLog('info', actor, 'toggle_web_block', entry.domain, entry.enabled ? 'Diaktifkan' : 'Dimatikan');
+            await save();
+            return { body: { ok: true, entry, message: entry.domain + ' ' + (entry.enabled ? 'diaktifkan' : 'dimatikan') + '.' } };
+        }
         default:
             return { status: 400, body: { ok: false, error: 'Aksi tidak dikenal.' } };
     }
@@ -1056,7 +1368,7 @@ function serveStatic(req, res) {
     });
 }
 
-const server = http.createServer(async (req, res) => {
+const handler = async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
     if (!url.pathname.startsWith('/api/')) {
@@ -1140,10 +1452,18 @@ const server = http.createServer(async (req, res) => {
         console.error('[api]', err);
         return apiError(res, 400, err.message || 'Terjadi kesalahan.');
     }
-});
+};
+
+// ponytail: self-signed cert in certs/ → HTTPS. Swap for Let's Encrypt/Caddy when a domain exists.
+const TLS_KEY = path.join(ROOT, 'certs', 'server.key');
+const TLS_CERT = path.join(ROOT, 'certs', 'server.crt');
+const USE_TLS = fs.existsSync(TLS_KEY) && fs.existsSync(TLS_CERT);
+const server = USE_TLS
+    ? https.createServer({ key: fs.readFileSync(TLS_KEY), cert: fs.readFileSync(TLS_CERT) }, handler)
+    : http.createServer(handler);
 
 loadState();
 server.listen(PORT, () => {
-    console.log(`AP Monitoring School siap di http://localhost:${PORT}`);
+    console.log(`AP Monitoring School siap di ${USE_TLS ? 'https' : 'http'}://localhost:${PORT}${USE_TLS ? ' (sertifikat self-signed — browser minta izin sekali)' : ''}`);
     console.log(`Data: ${STATE_FILE}`);
 });
