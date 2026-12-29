@@ -2212,7 +2212,7 @@ function renderLogsContent(state) {
         <div class="section-head">
             <div>
                 <h2>Logs & Maintenance</h2>
-                <p>Audit log sistem dan kelola tiket maintenance AP</p>
+                <p>Audit log sistem dan kelola tiket maintenance AP · log &amp; tiket lebih dari 14 hari dihapus otomatis</p>
             </div>
             <div class="head-actions">
                 ${isAdmin ? '<button class="btn btn-secondary" id="btnClearLogs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg> Bersihkan Log</button>' : ''}

@@ -20,6 +20,8 @@ const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const PORT = Number(process.env.PORT) || 8098;
 const SESSION_TTL = 8 * 60 * 60 * 1000;
+const RETENTION_DAYS = 14;
+const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
 const SESSION_COOKIE = 'apms_session';
 
 const sessions = new Map();
@@ -326,10 +328,13 @@ function loadState() {
     }
     const raw = fs.readFileSync(STATE_FILE, 'utf8');
     state = applyDefaults(JSON.parse(raw));
-    if (stateMigrated) {
+    const pruned = pruneOldRecords();
+    if (stateMigrated || pruned) {
+        const migrated = stateMigrated;
         stateMigrated = false;
         persistNow();
-        console.log('[state] migrated map coordinates (mapX/mapY/zone)');
+        if (migrated) console.log('[state] migrated map coordinates (mapX/mapY/zone)');
+        if (pruned) console.log(`[state] auto-hapus ${pruned} log/tiket lebih dari ${RETENTION_DAYS} hari`);
     }
 }
 
@@ -358,7 +363,22 @@ function save() {
 
 function addLog(level, actor, action, target, detail) {
     state.logs.unshift({ id: uid('log'), ts: nowIso(), level, actor, action, target, detail });
+    pruneOldRecords();
     state.logs = state.logs.slice(0, 800);
+}
+
+// ponytail: retensi 14 hari, prune saat load + tiap jam + tiap addLog. Pindah ke cron/DB kalau butuh arsip.
+function pruneOldRecords() {
+    const cutoff = Date.now() - RETENTION_MS;
+    const keep = (r) => {
+        const raw = r.ts != null ? r.ts : r.createdAt;
+        const at = typeof raw === 'number' ? raw : Date.parse(raw || '');
+        return !(at < cutoff);
+    };
+    const before = state.logs.length + state.tickets.length;
+    state.logs = state.logs.filter(keep);
+    state.tickets = state.tickets.filter(keep);
+    return before - (state.logs.length + state.tickets.length);
 }
 
 /* --------------------------------------------------------------- sessions */
@@ -1463,6 +1483,12 @@ const server = USE_TLS
     : http.createServer(handler);
 
 loadState();
+setInterval(() => {
+    if (pruneOldRecords()) {
+        console.log(`[state] auto-hapus log/tiket lebih dari ${RETENTION_DAYS} hari`);
+        save().catch((err) => console.error('[prune]', err.message));
+    }
+}, 60 * 60 * 1000);
 server.listen(PORT, () => {
     console.log(`AP Monitoring School siap di ${USE_TLS ? 'https' : 'http'}://localhost:${PORT}${USE_TLS ? ' (sertifikat self-signed — browser minta izin sekali)' : ''}`);
     console.log(`Data: ${STATE_FILE}`);
