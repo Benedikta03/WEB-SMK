@@ -262,31 +262,35 @@ function showApp(loggedIn) {
     }
 }
 
+const ROLE_LABEL = { admin: 'Admin / Teknisi', tu: 'Staf TU', guru: 'Guru / Pengawas' };
+const ROLE_PAGES = { tu: ['dashboard', 'inventory', 'lab_loans'], guru: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'] };
+function roleLabel(role) { return ROLE_LABEL[role] || ROLE_LABEL.guru; }
+function pagesFor(role) { return role === 'admin' ? null : (ROLE_PAGES[role] || ROLE_PAGES.guru); }
+function canManageAssets() { return ['admin', 'tu'].includes(currentUser?.role); }
+
 function applyRoleUI() {
     const isAdmin = currentUser?.role === 'admin';
+    const rl = roleLabel(currentUser?.role);
     const displayName = currentUser?.name || currentUser?.username || '—';
     if (els.userName) els.userName.textContent = displayName;
-    if (els.userRole) els.userRole.textContent = currentUser ? `${currentUser.username || '—'} · ${isAdmin ? 'Admin / Teknisi' : 'Guru / Pengawas'}` : '—';
+    if (els.userRole) els.userRole.textContent = currentUser ? `${currentUser.username || '—'} · ${rl}` : '—';
     if (els.userAvatar) els.userAvatar.textContent = displayName.trim().charAt(0).toUpperCase() || '?';
-    els.roleBadge.textContent = isAdmin ? 'Admin / Teknisi' : 'Guru / Pengawas';
+    els.roleBadge.textContent = rl;
     els.roleBadge.title = currentUser ? `Login sebagai ${displayName} (${currentUser.username})` : '';
     els.roleBadge.style.display = 'inline-flex';
 
     $$('.nav-item').forEach(item => { item.style.display = ''; });
 
-    // Hide admin-only nav items for guru
+    // Hide admin-only nav items
     $$('[data-admin="true"]').forEach(el => {
         el.style.display = isAdmin ? 'flex' : 'none';
     });
 
-    // Guru can only access dashboard and exam
-    const allowedForGuru = ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'];
-    if (!isAdmin) {
+    // Batasi halaman per role: Staf TU (inventaris + peminjaman lab) & Guru
+    const allowed = pagesFor(currentUser?.role);
+    if (allowed) {
         $$('.nav-item').forEach(item => {
-            const page = item.dataset.page;
-            if (!allowedForGuru.includes(page)) {
-                item.style.display = 'none';
-            }
+            if (!allowed.includes(item.dataset.page)) item.style.display = 'none';
         });
     }
 }
@@ -314,10 +318,9 @@ let currentPage = 'dashboard';
 
 function navigate(page) {
     if (!currentUser) return;
-    const isAdmin = currentUser.role === 'admin';
-    const allowedForGuru = ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'];
-    if (!isAdmin && !allowedForGuru.includes(page)) {
-        showToast('Akses ditolak', 'error', 'Halaman ini hanya untuk Admin/Teknisi');
+    const allowed = pagesFor(currentUser.role);
+    if (allowed && !allowed.includes(page)) {
+        showToast('Akses ditolak', 'error', `Halaman ini tidak terbuka untuk ${roleLabel(currentUser.role)}`);
         return;
     }
     currentPage = page;
@@ -2404,10 +2407,11 @@ function renderSettingsContent(state) {
                             <div class="avatar">${escapeHtml(u.name.charAt(0).toUpperCase())}</div>
                             <div class="user-meta" style="flex:1;">
                                 <strong>${escapeHtml(u.name)}</strong>
-                                <span>@${escapeHtml(u.username)} · ${u.role === 'admin' ? '<span class="badge badge-info">Admin</span>' : '<span class="badge badge-neutral">Guru</span>'}</span>
+                                <span>@${escapeHtml(u.username)} · ${u.role === 'admin' ? '<span class="badge badge-info">Admin</span>' : u.role === 'tu' ? '<span class="badge badge-warning">Staf TU</span>' : '<span class="badge badge-neutral">Guru</span>'}</span>
                             </div>
                             <select class="user-role-select" data-id="${u.id}" ${u.id === currentUser.id ? 'disabled' : ''}>
                                 <option value="admin" ${u.role==='admin'?'selected':''}>Admin / Teknisi</option>
+                                <option value="tu" ${u.role==='tu'?'selected':''}>Staf TU</option>
                                 <option value="guru" ${u.role==='guru'?'selected':''}>Guru / Pengawas</option>
                             </select>
                             <button class="icon-btn btn-delete-user" data-id="${u.id}" ${u.id === currentUser.id ? 'disabled' : ''} title="Hapus" aria-label="Hapus pengguna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg></button>
@@ -2511,7 +2515,7 @@ function openAddUserModal() {
                 <label class="field-block"><span>Username</span><input name="username" required placeholder="admin2" pattern="[a-z0-9._-]{3,30}"></label>
                 <label class="field-block"><span>Nama Lengkap</span><input name="name" required placeholder="Admin IT 2"></label>
                 <label class="field-block"><span>Password</span><input name="password" type="password" required minlength="6" placeholder="min 6 karakter"></label>
-                <label class="field-block"><span>Role</span><select name="role"><option value="admin">Admin / Teknisi</option><option value="guru">Guru / Pengawas</option></select></label>
+                <label class="field-block"><span>Role</span><select name="role"><option value="admin">Admin / Teknisi</option><option value="tu">Staf TU</option><option value="guru">Guru / Pengawas</option></select></label>
             </div>
             <div class="modal-foot"><button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button><button type="submit" class="btn btn-primary">Tambah</button></div>
         </form>
@@ -2604,7 +2608,7 @@ function toLocalInput(date) {
 
 async function renderLabLoans() {
     const state = stateCache || await fetchState();
-    const isAdmin = currentUser?.role === 'admin';
+    const isAdmin = canManageAssets();
     const loans = state.loans || [];
     const activeCount = loans.filter((l) => l.status === 'Dipinjam').length;
 
@@ -2612,7 +2616,7 @@ async function renderLabLoans() {
         <div class="section-head lab-head">
             <div><h2>Lab &amp; Peminjaman</h2><p>Peminjaman alat praktik dan jadwal pemakaian lab SMK</p></div>
             <div class="head-actions">
-                <span class="badge ${isAdmin ? 'badge-info' : 'badge-neutral'}">${isAdmin ? 'Admin · akses penuh' : 'Guru · read-only'}</span>
+                <span class="badge ${isAdmin ? 'badge-info' : 'badge-neutral'}">${isAdmin ? `${currentUser?.role === 'tu' ? 'Staf TU' : 'Admin'} · akses penuh` : 'Guru · read-only'}</span>
             </div>
         </div>
         <div class="lab-tabs" role="tablist">
@@ -2921,7 +2925,7 @@ function openScheduleModal(sch = null) {
 async function renderInventory() {
     const state = stateCache || await fetchState();
     const inv = state.inventory || [];
-    const isAdmin = currentUser?.role === 'admin';
+    const isAdmin = canManageAssets();
     const units = inv.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
     const good = inv.filter((item) => item.condition === 'Baik').reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
     const bad = inv.filter((item) => item.condition !== 'Baik').reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
@@ -2933,7 +2937,7 @@ async function renderInventory() {
         <div class="section-head inv-head">
             <div><h2>Inventaris Barang</h2><p>Pendataan aset, kondisi, dan peminjaman barang lab SMK</p></div>
             <div class="head-actions">
-                <span class="badge ${isAdmin ? 'badge-info' : 'badge-neutral'}">${isAdmin ? 'Admin · akses penuh' : 'Guru · read-only'}</span>
+                <span class="badge ${isAdmin ? 'badge-info' : 'badge-neutral'}">${isAdmin ? `${currentUser?.role === 'tu' ? 'Staf TU' : 'Admin'} · akses penuh` : 'Guru · read-only'}</span>
                 ${isAdmin ? '<button class="btn btn-secondary" id="btnImportInv">Impor dari AP</button>' : ''}
                 <button class="btn btn-secondary" id="btnExportInv">Export CSV</button>
                 ${isAdmin ? '<button class="btn btn-primary" id="btnAddInv">+ Tambah Barang</button>' : ''}
@@ -2991,7 +2995,7 @@ async function renderInventory() {
 function paintInventoryTable() {
     const state = stateCache;
     if (!state) return;
-    const isAdmin = currentUser?.role === 'admin';
+    const isAdmin = canManageAssets();
     const rows = invFiltered();
     const body = $('#invTableBody');
     if (!body) return;

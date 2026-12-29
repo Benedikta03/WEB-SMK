@@ -138,6 +138,7 @@ function seedState() {
     const adminPass = hashPassword('admin123');
     const techPass = hashPassword('teknisi123');
     const guruPass = hashPassword('guru123');
+    const tuPass = hashPassword('tu123');
 
     const aps = [
         { id: 'ap-tjkt-01', name: 'AP Lab TJKT 1', ip: '192.168.10.11', mac: 'AA:BB:CC:10:01:01', location: 'Lab TJKT', type: 'Ceiling', brand: 'MikroTik cAP ac', status: 'online', snmpPort: 161, sshPort: 22, apiPort: 8728, x: 0.16, y: 0.24, mapX: 16, mapY: 24, zone: 'lab', uptime: '12d 04h', lastSeen: t, simulated: true, switchName: 'Switch Lab TJKT', switchPort: 'Port 4 (PoE)', notes: 'Backbone lab TJKT' },
@@ -170,7 +171,8 @@ function seedState() {
         users: [
             { id: 'u-admin', username: 'admin', name: 'Admin IT', role: 'admin', salt: adminPass.salt, hash: adminPass.hash },
             { id: 'u-teknisi', username: 'teknisi', name: 'Teknisi Jaringan', role: 'admin', salt: techPass.salt, hash: techPass.hash },
-            { id: 'u-guru', username: 'guru', name: 'Guru Pengawas', role: 'guru', salt: guruPass.salt, hash: guruPass.hash }
+            { id: 'u-guru', username: 'guru', name: 'Guru Pengawas', role: 'guru', salt: guruPass.salt, hash: guruPass.hash },
+            { id: 'u-tu', username: 'tu', name: 'Staf TU', role: 'tu', salt: tuPass.salt, hash: tuPass.hash }
         ],
         inventory: seedInventory(),
         loans: seedLoans(),
@@ -245,6 +247,13 @@ function switchNameByLocation(loc) {
 function applyDefaults(s) {
     s.meta = s.meta || { version: 1, createdAt: nowIso() };
     s.users = s.users || [];
+    // ponytail: seed akun Staf TU untuk state lama; hapus blok ini kalau semua instance sudah punya role 'tu'.
+    if (!s.users.some((u) => u.role === 'tu')) {
+        const tuUser = s.users.some((u) => u.username === 'tu') ? 'staftu' : 'tu';
+        const { salt, hash } = hashPassword('tu123');
+        s.users.push({ id: 'u-tu', username: tuUser, name: 'Staf TU', role: 'tu', salt, hash });
+        stateMigrated = true;
+    }
     s.aps = s.aps || [];
     s.clients = s.clients || [];
     s.logs = s.logs || [];
@@ -729,8 +738,9 @@ function assertClientUnique(c, selfId) {
 async function handleAction(user, action, payload = {}) {
     const actor = user.username;
     const adminOnly = ['add_ap', 'update_ap', 'update_ap_position', 'delete_ap', 'reboot_ap', 'discover', 'scan_aps', 'kick_client', 'block_client', 'unblock_client', 'add_client', 'update_client', 'delete_client', 'add_profile', 'update_profile', 'delete_profile', 'add_hotspot_user', 'update_hotspot_user', 'delete_hotspot_user', 'generate_hotspot_users', 'hotspot_login', 'hotspot_logout', 'update_settings', 'add_ticket', 'update_ticket', 'security_scan', 'add_web_block', 'remove_web_block', 'toggle_web_block', 'add_user', 'update_user_role', 'delete_user', 'clear_logs', 'add_inventory', 'edit_inventory', 'delete_inventory', 'update_inventory_status', 'import_inventory_from_ap', 'add_loan', 'return_loan', 'delete_loan', 'add_lab_schedule', 'edit_lab_schedule', 'delete_lab_schedule'];
-    if (adminOnly.includes(action) && user.role !== 'admin') {
-        return { status: 403, body: { ok: false, error: 'Akses ditolak: hanya Admin/Teknisi.' } };
+    const tuAllowed = ['add_inventory', 'edit_inventory', 'delete_inventory', 'update_inventory_status', 'import_inventory_from_ap', 'add_loan', 'return_loan', 'delete_loan', 'add_lab_schedule', 'edit_lab_schedule', 'delete_lab_schedule'];
+    if (adminOnly.includes(action) && user.role !== 'admin' && !(user.role === 'tu' && tuAllowed.includes(action))) {
+        return { status: 403, body: { ok: false, error: user.role === 'tu' ? 'Akses ditolak: Staf TU hanya boleh inventaris & peminjaman lab.' : 'Akses ditolak: hanya Admin/Teknisi.' } };
     }
 
     switch (action) {
@@ -1192,7 +1202,7 @@ async function handleAction(user, action, payload = {}) {
             if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new Error('Username 3–30 karakter (huruf/angka/._-).');
             if (password.length < 6) throw new Error('Password minimal 6 karakter.');
             if (state.users.some((u) => u.username === username)) throw new Error('Username sudah dipakai.');
-            const role = payload.role === 'guru' ? 'guru' : 'admin';
+            const role = ['guru', 'tu'].includes(payload.role) ? payload.role : 'admin';
             const { salt, hash } = hashPassword(password);
             const user = { id: uid('u'), username, name: clean(payload.name, 60) || username, role, salt, hash };
             state.users.push(user);
@@ -1203,7 +1213,7 @@ async function handleAction(user, action, payload = {}) {
         case 'update_user_role': {
             const target = state.users.find((u) => u.id === payload.id);
             if (!target) throw new Error('Pengguna tidak ditemukan.');
-            const role = payload.role === 'guru' ? 'guru' : 'admin';
+            const role = ['guru', 'tu'].includes(payload.role) ? payload.role : 'admin';
             if (target.role === 'admin' && role !== 'admin') {
                 const admins = state.users.filter((u) => u.role === 'admin');
                 if (admins.length <= 1) throw new Error('Tidak bisa menurunkan admin terakhir.');
