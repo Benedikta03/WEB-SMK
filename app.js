@@ -264,7 +264,12 @@ function showApp(loggedIn) {
 
 function applyRoleUI() {
     const isAdmin = currentUser?.role === 'admin';
+    const displayName = currentUser?.name || currentUser?.username || '—';
+    if (els.userName) els.userName.textContent = displayName;
+    if (els.userRole) els.userRole.textContent = currentUser ? `${currentUser.username || '—'} · ${isAdmin ? 'Admin / Teknisi' : 'Guru / Pengawas'}` : '—';
+    if (els.userAvatar) els.userAvatar.textContent = displayName.trim().charAt(0).toUpperCase() || '?';
     els.roleBadge.textContent = isAdmin ? 'Admin / Teknisi' : 'Guru / Pengawas';
+    els.roleBadge.title = currentUser ? `Login sebagai ${displayName} (${currentUser.username})` : '';
     els.roleBadge.style.display = 'inline-flex';
 
     $$('.nav-item').forEach(item => { item.style.display = ''; });
