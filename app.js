@@ -3073,7 +3073,7 @@ function openInventoryModal(item = null) {
     const isEdit = !!item;
     const d = item || {
         code: '', name: '', category: 'Perangkat Jaringan', brand: '', serialNumber: '', qty: 1, unit: 'Unit',
-        location: 'Lab TJKT', condition: 'Baik', status: 'Tersedia', pic: '', acquiredAt: new Date().toISOString().slice(0, 10), notes: ''
+        location: '', condition: 'Baik', status: 'Tersedia', pic: '', acquiredAt: new Date().toISOString().slice(0, 10), notes: ''
     };
     const opt = (list, selected) => list.map((value) => `<option value="${invAttr(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(value)}</option>`).join('');
     openModal(`
@@ -3091,7 +3091,7 @@ function openInventoryModal(item = null) {
                 <label class="field-block"><span>Serial / MAC (opsional)</span><input name="serialNumber" value="${invAttr(d.serialNumber)}" placeholder="SN atau AA:BB:CC:DD:EE:FF"></label>
                 <label class="field-block"><span>Jumlah</span><input name="qty" type="number" min="0" max="100000" required value="${Number(d.qty) || 0}"></label>
                 <label class="field-block"><span>Satuan</span><select name="unit">${opt(INV_UNITS, d.unit)}</select></label>
-                <label class="field-block"><span>Lokasi / Lab</span><input name="location" list="invLocations" required value="${invAttr(d.location)}" placeholder="Lab TJKT"><datalist id="invLocations">${INV_LOCATIONS.map((loc) => `<option value="${invAttr(loc)}"></option>`).join('')}</datalist></label>
+                <label class="field-block"><span>Lokasi / Lab</span><input name="location" required maxlength="60" value="${invAttr(d.location)}" placeholder="Contoh: Lab TJKT / Ruang Guru"></label>
                 <label class="field-block"><span>Kondisi</span><select name="condition">${opt(INV_CONDITIONS, d.condition)}</select></label>
                 <label class="field-block"><span>Status</span><select name="status">${opt(INV_STATUSES, d.status)}</select></label>
                 <label class="field-block"><span>Penanggung Jawab / Peminjam</span><input name="pic" value="${invAttr(d.pic)}" placeholder="Nama guru / siswa"></label>
