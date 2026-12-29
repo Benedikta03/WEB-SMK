@@ -263,7 +263,7 @@ function showApp(loggedIn) {
 }
 
 const ROLE_LABEL = { admin: 'Admin / Teknisi', tu: 'Staf TU', guru: 'Guru / Pengawas' };
-const ROLE_PAGES = { tu: ['dashboard', 'inventory', 'lab_loans'], guru: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'] };
+const ROLE_PAGES = { tu: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'], guru: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'] };
 function roleLabel(role) { return ROLE_LABEL[role] || ROLE_LABEL.guru; }
 function pagesFor(role) { return role === 'admin' ? null : (ROLE_PAGES[role] || ROLE_PAGES.guru); }
 function canManageAssets() { return ['admin', 'tu'].includes(currentUser?.role); }
