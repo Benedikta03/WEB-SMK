@@ -1,0 +1,5 @@
+.git
+node_modules
+*.md
+*.bat
+data/state.json.bak

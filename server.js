@@ -19,6 +19,7 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const PORT = Number(process.env.PORT) || 8098;
+const VIOLATIONS_FILE = process.env.VIOLATIONS_FILE || path.join(DATA_DIR, 'violations.json');
 const SESSION_TTL = 8 * 60 * 60 * 1000;
 const RETENTION_DAYS = 14;
 const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -1383,7 +1384,7 @@ function serveStatic(req, res) {
     const file = path.resolve(ROOT, `.${pathname}`);
     if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return apiError(res, 403, 'Akses ditolak.');
     const relative = path.relative(ROOT, file).replace(/\\/g, '/');
-    if (/^(data|api|node_modules|\.git)(\/|$)/.test(relative) || relative === 'server.js' || relative.endsWith('.php') || relative.endsWith('.md') || relative.endsWith('.bat')) {
+    if (/^(data|api|lib|node_modules|\.git)(\/|$)/.test(relative) || relative === 'server.js' || relative.endsWith('.php') || relative.endsWith('.md') || relative.endsWith('.bat')) {
         return apiError(res, 404, 'Tidak ditemukan.');
     }
     fs.stat(file, (err, stat) => {
@@ -1396,6 +1397,73 @@ function serveStatic(req, res) {
         });
         fs.createReadStream(file).pipe(res);
     });
+}
+
+
+/* ----------------------------------------------------- pelanggaran (DNS) */
+
+async function readViolations() {
+    try {
+        const [raw, stat] = await Promise.all([fs.promises.readFile(VIOLATIONS_FILE, 'utf8'), fs.promises.stat(VIOLATIONS_FILE)]);
+        const data = JSON.parse(raw);
+        return {
+            ok: true,
+            available: true,
+            dibuat: data.dibuat || null,
+            menit: data.menit || null,
+            peristiwa: Array.isArray(data.peristiwa) ? data.peristiwa : [],
+            ringkasan: data.ringkasan && typeof data.ringkasan === 'object' ? data.ringkasan : {},
+            umurDetik: Math.max(0, Math.round((Date.now() - stat.mtimeMs) / 1000))
+        };
+    } catch (e) {
+        return { ok: true, available: false, peristiwa: [], ringkasan: {}, umurDetik: null };
+    }
+}
+
+/* ------------------------------------------- kontrol hotspot dan jadwal */
+
+const ros = require('./lib/routeros');
+const MT = {
+    host: process.env.MT_HOST || '10.10.10.3',
+    port: Number(process.env.MT_PORT) || 8728,
+    user: process.env.MT_USER || 'pihole-bot',
+    password: process.env.MT_PASS || ''
+};
+const SCHEDULE_FILE = process.env.SCHEDULE_FILE || path.join(DATA_DIR, 'schedule.json');
+const DEFAULT_SCHEDULE = { aktif: true, hari: [1, 2, 3, 4, 5], mulai: '07:00', selesai: '15:00' };
+
+async function kickHotspot(target) {
+    if (!MT.password) throw new Error('Kata sandi API MikroTik belum diatur di server (MT_PASS).');
+    const query = target.ip ? `?address=${target.ip}` : `?user=${target.user}`;
+    return ros.session(MT, async (c) => {
+        const rows = await c.run(['/ip/hotspot/active/print', query, '=.proplist=.id,user,address']);
+        for (const r of rows) await c.run(['/ip/hotspot/active/remove', `=.id=${r['.id']}`]);
+        return rows.map((r) => ({ user: r.user, address: r.address }));
+    });
+}
+
+function normalizeSchedule(input) {
+    const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const s = input && typeof input === 'object' ? input : {};
+    const hari = Array.isArray(s.hari) ? [...new Set(s.hari.map(Number))].filter((d) => Number.isInteger(d) && d >= 1 && d <= 7).sort() : null;
+    if (!hari) throw new Error('Hari tidak valid.');
+    if (!hhmm.test(String(s.mulai)) || !hhmm.test(String(s.selesai))) throw new Error('Format jam harus HH:MM.');
+    if (String(s.mulai) >= String(s.selesai)) throw new Error('Jam mulai harus lebih awal dari jam selesai.');
+    return { aktif: !!s.aktif, hari, mulai: String(s.mulai), selesai: String(s.selesai) };
+}
+
+async function readSchedule() {
+    try {
+        return normalizeSchedule(JSON.parse(await fs.promises.readFile(SCHEDULE_FILE, 'utf8')));
+    } catch (e) {
+        return { ...DEFAULT_SCHEDULE };
+    }
+}
+
+async function writeSchedule(schedule) {
+    const tmp = `${SCHEDULE_FILE}.tmp`;
+    await fs.promises.writeFile(tmp, JSON.stringify({ ...schedule, diubah: nowIso() }, null, 2));
+    await fs.promises.rename(tmp, SCHEDULE_FILE);
 }
 
 const handler = async (req, res) => {
@@ -1442,6 +1510,45 @@ const handler = async (req, res) => {
             const user = requireAuth(req, res);
             if (!user) return;
             return json(res, 200, { ok: true, user: publicUser(user) });
+        }
+
+        if (url.pathname === '/api/violations' && req.method === 'GET') {
+            const user = requireAuth(req, res);
+            if (!user) return;
+            if (user.role === 'tu') return apiError(res, 403, 'Akses ditolak: data pelanggaran hanya untuk Admin dan Guru.');
+            return json(res, 200, await readViolations());
+        }
+
+        if (url.pathname === '/api/schedule' && req.method === 'GET') {
+            const user = requireAuth(req, res);
+            if (!user) return;
+            if (user.role === 'tu') return apiError(res, 403, 'Akses ditolak: jadwal pembatasan hanya untuk Admin dan Guru.');
+            return json(res, 200, { ok: true, schedule: await readSchedule() });
+        }
+
+        if (url.pathname === '/api/schedule' && req.method === 'POST') {
+            const user = requireAdmin(req, res);
+            if (!user) return;
+            const schedule = normalizeSchedule(await readBody(req));
+            await writeSchedule(schedule);
+            addLog('warning', user.username, 'update_schedule', 'jam-pelajaran', `${schedule.aktif ? 'aktif' : 'nonaktif'} ${schedule.mulai}-${schedule.selesai} hari ${schedule.hari.join(',')}`);
+            await save();
+            return json(res, 200, { ok: true, schedule, message: 'Jadwal disimpan. Diterapkan ke Pi-hole dalam maksimal 5 menit.' });
+        }
+
+        if (url.pathname === '/api/violations/kick' && req.method === 'POST') {
+            const user = requireAdmin(req, res);
+            if (!user) return;
+            const body = await readBody(req);
+            const ip = clean(body.ip, 15);
+            const account = clean(body.user, 40);
+            if (!ip && !account) return apiError(res, 400, 'IP atau akun harus diisi.');
+            if (ip && !isIPv4(ip)) return apiError(res, 400, 'IP tidak valid.');
+            if (!ip && !/^[A-Za-z0-9._@-]{1,40}$/.test(account)) return apiError(res, 400, 'Nama akun tidak valid.');
+            const kicked = await kickHotspot(ip ? { ip } : { user: account });
+            addLog('warning', user.username, 'kick_hotspot', ip || account, `${kicked.length} sesi hotspot diputus`);
+            await save();
+            return json(res, 200, { ok: true, diputus: kicked, message: kicked.length ? `${kicked.length} sesi diputus.` : 'Tidak ada sesi aktif untuk target ini.' });
         }
 
         if (url.pathname === '/api/state' && req.method === 'GET') {

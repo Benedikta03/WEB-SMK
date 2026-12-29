@@ -263,7 +263,7 @@ function showApp(loggedIn) {
 }
 
 const ROLE_LABEL = { admin: 'Admin / Teknisi', tu: 'Staf TU', guru: 'Guru / Pengawas' };
-const ROLE_PAGES = { tu: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'], guru: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'] };
+const ROLE_PAGES = { tu: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans'], guru: ['dashboard', 'exam', 'inventory', 'topology', 'lab_loans', 'violations'] };
 function roleLabel(role) { return ROLE_LABEL[role] || ROLE_LABEL.guru; }
 function pagesFor(role) { return role === 'admin' ? null : (ROLE_PAGES[role] || ROLE_PAGES.guru); }
 function canManageAssets() { return ['admin', 'tu'].includes(currentUser?.role); }
@@ -308,6 +308,7 @@ const PAGE_META = {
     clients: ['Clients & Bandwidth', 'Pantau client terhubung, sinyal, dan kontrol bandwidth'],
     hotspot: ['Hotspot & Kelas', 'Manajemen jurusan, user WiFi, dan captive portal hotspot'],
     exam: ['Exam & Schedule', 'Kontrol Exam Mode per lab/AP dan jadwal SSID CBT'],
+    violations: ['Pelanggaran', 'Akses ke situs terblokir (judi, porn, malware, game, sosmed) per akun hotspot'],
     security: ['Security & Tools', 'Pemindaian keamanan dan utilitas diagnostik jaringan'],
     blockweb: ['Block Web', 'Blokir akses situs web lewat Layer7 firewall MikroTik'],
     logs: ['Logs & Maintenance', 'Audit log aktivitas dan tiket maintenance'],
@@ -353,6 +354,7 @@ async function renderPage(page, silent = false) {
             case 'clients': await renderClients(); break;
             case 'hotspot': await renderHotspot(); break;
             case 'exam': await renderExam(); break;
+            case 'violations': await renderViolations(); break;
             case 'security': await renderSecurity(); break;
             case 'blockweb': await renderBlockWeb(); break;
             case 'logs': await renderLogs(); break;
@@ -2050,6 +2052,146 @@ async function toggleExamMode() {
    Security & Tools page
    ---------------------------------------------------------------------- */
 
+/* -------------------------------------------------------------------------
+   Pelanggaran (data dari Pi-hole + sesi hotspot MikroTik)
+   ---------------------------------------------------------------------- */
+
+const VIOLATION_BADGE = { malware: 'badge-danger', judol: 'badge-danger', porn: 'badge-danger', game: 'badge-warning', sosmed: 'badge-warning', 'daftar-blokir': 'badge-info' };
+
+const DAY_NAMES = [['1', 'Sen'], ['2', 'Sel'], ['3', 'Rab'], ['4', 'Kam'], ['5', 'Jum'], ['6', 'Sab'], ['7', 'Min']];
+
+async function renderViolations() {
+    const [data, sch] = await Promise.all([apiFetch('/api/violations'), apiFetch('/api/schedule')]);
+    renderViolationsContent(data, sch.schedule);
+}
+
+/* Waktu sekarang di Jakarta, untuk menentukan apakah jadwal sedang aktif. */
+function jakartaNow() {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    const get = (t) => parts.find(p => p.type === t)?.value || '';
+    const day = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[get('weekday')] || 0;
+    return { day, hhmm: `${get('hour').replace('24', '00')}:${get('minute')}` };
+}
+
+function scheduleIsActiveNow(s) {
+    const n = jakartaNow();
+    return !!s.aktif && s.hari.includes(n.day) && n.hhmm >= s.mulai && n.hhmm < s.selesai;
+}
+
+function renderViolationsContent(data, schedule) {
+    const isAdmin = currentUser.role === 'admin';
+    const summary = Object.entries(data.ringkasan || {});
+    const events = [...(data.peristiwa || [])].reverse();
+    const stale = data.available && data.umurDetik !== null && data.umurDetik > 180;
+    const statusBadge = !data.available
+        ? '<span class="badge badge-danger">Data belum tersedia</span>'
+        : stale
+            ? `<span class="badge badge-warning">Data basi ${Math.round(data.umurDetik / 60)} menit</span>`
+            : '<span class="badge badge-live">Terhubung</span>';
+    const kickable = (akun) => isAdmin && !/^(belum-login|tidak dikenal)/.test(akun);
+    const activeNow = scheduleIsActiveNow(schedule);
+    const dis = isAdmin ? '' : 'disabled';
+
+    els.view.innerHTML = `
+        <div class="section-head">
+            <div>
+                <h2>Pelanggaran Akses</h2>
+                <p>Kueri DNS yang diblokir, dikaitkan ke akun hotspot. Jendela ${data.menit || '-'} menit terakhir.</p>
+            </div>
+            <div class="head-actions">${statusBadge}</div>
+        </div>
+
+        <section class="surface" style="margin-bottom:12px;">
+            <div class="panel-head"><h3>Jadwal jam pelajaran</h3>
+                <span class="badge ${activeNow ? 'badge-warning' : 'badge-neutral'}">${activeNow ? 'Sekarang: pembatasan AKTIF' : 'Sekarang: pembatasan tidak aktif'}</span>
+            </div>
+            <div class="panel-pad">
+                <form id="scheduleForm" style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;">
+                    <label class="field-block"><span>Mulai</span><input type="time" name="mulai" value="${escapeHtml(schedule.mulai)}" ${dis} required></label>
+                    <label class="field-block"><span>Selesai</span><input type="time" name="selesai" value="${escapeHtml(schedule.selesai)}" ${dis} required></label>
+                    <div class="field-block"><span>Hari</span>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            ${DAY_NAMES.map(([v, n]) => `<label style="display:flex; gap:4px; align-items:center;"><input type="checkbox" name="hari" value="${v}" ${schedule.hari.includes(Number(v)) ? 'checked' : ''} ${dis}> ${n}</label>`).join('')}
+                        </div>
+                    </div>
+                    <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" name="aktif" ${schedule.aktif ? 'checked' : ''} ${dis}> Pembatasan aktif</label>
+                    ${isAdmin ? '<button class="btn btn-primary btn-sm" type="submit">Simpan jadwal</button>' : '<span class="badge badge-neutral">Hanya admin yang dapat mengubah</span>'}
+                </form>
+                <p style="margin-top:8px; color:var(--muted); font-size:0.78rem;">Selama jam ini, situs game dan sosial media diblokir untuk klien hotspot. Perubahan diterapkan ke Pi-hole dalam maksimal 5 menit.</p>
+            </div>
+        </section>
+
+        <section class="surface" style="margin-bottom:12px;">
+            <div class="panel-head"><h3>Ringkasan per akun</h3></div>
+            <div class="panel-pad">
+                ${summary.length ? `<div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>Akun</th><th>Kategori</th><th>Total peristiwa</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead>
+                    <tbody>${summary.map(([akun, cats]) => `
+                        <tr>
+                            <td><strong>${escapeHtml(akun)}</strong></td>
+                            <td>${Object.entries(cats).map(([k, v]) => `<span class="badge ${VIOLATION_BADGE[k] || 'badge-neutral'}">${escapeHtml(k)} ${Number(v)}</span>`).join(' ')}</td>
+                            <td>${Object.values(cats).reduce((a, b) => a + Number(b), 0)}</td>
+                            ${isAdmin ? `<td>${kickable(akun) ? `<button class="btn btn-secondary btn-sm" data-kick-user="${escapeHtml(akun)}">Putus sesi</button>` : '-'}</td>` : ''}
+                        </tr>`).join('')}
+                    </tbody></table></div>`
+                : '<div class="empty-state"><strong>Tidak ada pelanggaran</strong><span>Belum ada akses terblokir pada jendela waktu ini.</span></div>'}
+            </div>
+        </section>
+
+        <section class="surface">
+            <div class="panel-head"><h3>Peristiwa terbaru</h3></div>
+            <div class="panel-pad">
+                ${events.length ? `<div class="table-wrap"><table class="data-table">
+                    <thead><tr><th>Waktu</th><th>Akun</th><th>IP</th><th>Kategori</th><th>Domain</th></tr></thead>
+                    <tbody>${events.map(e => `
+                        <tr>
+                            <td>${escapeHtml(e.waktu)}</td>
+                            <td>${escapeHtml(e.akun)}</td>
+                            <td>${escapeHtml(e.ip)}</td>
+                            <td><span class="badge ${VIOLATION_BADGE[e.kategori] || 'badge-neutral'}">${escapeHtml(e.kategori)}</span></td>
+                            <td>${escapeHtml(e.domain)}</td>
+                        </tr>`).join('')}
+                    </tbody></table></div>`
+                : '<div class="empty-state"><strong>Belum ada peristiwa</strong><span>Daftar muncul saat ada akses ke domain yang diblokir.</span></div>'}
+            </div>
+        </section>`;
+
+    $$('[data-kick-user]').forEach(btn => btn.addEventListener('click', async () => {
+        const akun = btn.dataset.kickUser;
+        if (!window.confirm(`Putus sesi hotspot akun "${akun}"? Pengguna perlu login ulang.`)) return;
+        btn.disabled = true;
+        try {
+            const r = await apiFetch('/api/violations/kick', { method: 'POST', body: JSON.stringify({ user: akun }) });
+            showToast(r.message, 'success');
+        } catch (e) {
+            showToast('Gagal memutus sesi', 'error', e.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }));
+
+    const form = $('#scheduleForm');
+    if (form && isAdmin) {
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const fd = new FormData(form);
+            const body = {
+                aktif: fd.get('aktif') === 'on',
+                mulai: fd.get('mulai'),
+                selesai: fd.get('selesai'),
+                hari: fd.getAll('hari').map(Number)
+            };
+            try {
+                const r = await apiFetch('/api/schedule', { method: 'POST', body: JSON.stringify(body) });
+                showToast(r.message, 'success');
+                renderViolations();
+            } catch (e) {
+                showToast('Gagal menyimpan jadwal', 'error', e.message);
+            }
+        });
+    }
+}
+
 async function renderSecurity() {
     const state = await fetchState();
     renderSecurityContent(state);
@@ -3414,4 +3556,4 @@ window.openAddAPModal = openAddAPModal;
 window.openEditAPModal = openEditAPModal;
 window.deleteAP = doDeleteAP;
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', init);
