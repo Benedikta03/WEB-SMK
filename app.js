@@ -627,14 +627,13 @@ function renderDashboardContent(state) {
                     <div style="display:flex;align-items:center;gap:8px;">
                         <span class="muted">Klik marker untuk detail</span>
                         <button class="btn btn-secondary btn-sm" id="btnOpenMaps">Buka Maps</button>
-                        <button class="btn btn-secondary btn-sm" id="btnFloorPlanStyle">${mapGridOnly ? 'Latar: Grid' : 'Latar: Denah'}</button>
                         <button class="btn btn-secondary btn-sm" id="btnToggleFloorPlan">Sembunyikan</button>
                     </div>
                 </div>
                 <div class="panel-pad" style="flex:1; min-height:320px;">
                     <div id="floorPlanSection" class="ap-map-canvas floor-plan-canvas" data-mode="view">
                         <div class="ap-map-grid" aria-hidden="true"></div>
-                        ${mapGridOnly ? '' : '<img class="ap-map-img" id="floorPlanImage" src="Denah.jpg" alt="Denah Sekolah" draggable="false" onerror="this.remove()">'}
+                        <img class="ap-map-img" id="floorPlanImage" src="Denah.jpg" alt="Denah Sekolah" draggable="false">
                         <div id="apMarkersLayer" class="ap-map-markers"></div>
                     </div>
                 </div>
@@ -699,11 +698,6 @@ function renderDashboardContent(state) {
 
     renderFloorPlanMarkers(state);
 
-    $('#btnFloorPlanStyle')?.addEventListener('click', () => {
-        mapGridOnly = !mapGridOnly;
-        try { localStorage.setItem('apMapGrid', mapGridOnly ? '1' : '0'); } catch (e) {}
-        renderDashboard();
-    });
     $('#btnToggleFloorPlan')?.addEventListener('click', () => {
         const section = $('#floorPlanSection');
         if (!section) return;
@@ -777,7 +771,6 @@ function mapPref(key, fallback) {
     try { const v = localStorage.getItem(key); return v == null ? fallback : v; } catch (e) { return fallback; }
 }
 let mapVisible = mapPref('apMapVisible', '1') !== '0';
-let mapGridOnly = mapPref('apMapGrid', '0') === '1';
 let mapZone = 'all';
 let mapMode = 'view'; // view | place | drag
 let mapInteracting = false;
@@ -917,10 +910,9 @@ function renderAPMapPanel(state, isAdmin) {
             <div class="ap-map-head">
                 <div>
                     <h3>Maps / Denah Sekolah</h3>
-                    <p>Denah lokal offline · ${online}/${state.aps.length} AP online · ${mapGridOnly ? 'latar grid' : 'latar Denah.jpg'}</p>
+                    <p>Denah lokal offline · ${online}/${state.aps.length} AP online · latar Denah.jpg</p>
                 </div>
                 <div class="ap-map-actions">
-                    <button class="btn btn-secondary btn-sm" id="btnMapStyle">${mapGridOnly ? 'Latar: Grid' : 'Latar: Denah'}</button>
                     ${isAdmin ? `
                     <button class="btn btn-secondary btn-sm ${mapMode === 'place' ? 'active' : ''}" id="btnPlaceAP">+ Tambah Point di Maps</button>
                     <button class="btn btn-secondary btn-sm ${mapMode === 'drag' ? 'active' : ''}" id="btnDragMode">${mapMode === 'drag' ? 'Keluar Mode Drag' : 'Mode Atur Posisi (Drag)'}</button>` : ''}
@@ -942,7 +934,7 @@ function renderAPMapPanel(state, isAdmin) {
                 <div class="ap-map-frame">
                     <div class="ap-map-canvas" id="apMapCanvas" data-mode="${mapMode}">
                         <div class="ap-map-grid" aria-hidden="true"></div>
-                        ${mapGridOnly ? '' : '<img class="ap-map-img" id="apMapImage" src="Denah.jpg" alt="Denah sekolah" draggable="false" onerror="this.remove()">'}
+                        <img class="ap-map-img" id="apMapImage" src="Denah.jpg" alt="Denah sekolah" draggable="false">
                         <div class="ap-map-markers" id="apMapMarkers"></div>
                         <div class="ap-map-coords" id="apMapCoords" hidden></div>
                     </div>
@@ -957,11 +949,6 @@ function bindAPMapEvents(state, isAdmin) {
     $('#btnToggleMap')?.addEventListener('click', () => {
         mapVisible = !mapVisible;
         try { localStorage.setItem('apMapVisible', mapVisible ? '1' : '0'); } catch (e) {}
-        renderAPs();
-    });
-    $('#btnMapStyle')?.addEventListener('click', () => {
-        mapGridOnly = !mapGridOnly;
-        try { localStorage.setItem('apMapGrid', mapGridOnly ? '1' : '0'); } catch (e) {}
         renderAPs();
     });
     $$('#mapZoneRow .filter-chip').forEach(btn => btn.addEventListener('click', () => {
