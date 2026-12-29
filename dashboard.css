@@ -2033,3 +2033,10 @@ html[data-theme="dark"] .map-ap-marker .m-pin { border-color: #0f172a; }
 .lab-readonly-note { color: var(--muted); font-size: 0.75rem; }
 .sched-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 760px) { .lab-head { flex-direction: column; gap: 10px; } .lab-toolbar { flex-wrap: wrap; } .lab-notes { max-width: 120px; } }
+/* --------------------------------------------------- Hotspot & Kelas */
+.data-table .sub { max-width: 260px; margin-top: 2px; color: var(--muted); font-size: 0.68rem; white-space: normal; }
+.data-table td.empty { padding: 22px 10px; color: var(--muted); text-align: center; }
+.portal-hero { padding: 18px 16px 0; }
+.portal-hero svg { color: var(--accent); }
+.portal-hero h2 { margin: 8px 0 4px; font-size: 1.15rem; }
+.portal-hero .hint { max-width: 320px; margin: 0 auto; }

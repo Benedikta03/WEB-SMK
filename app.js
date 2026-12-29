@@ -1657,6 +1657,10 @@ function renderHotspotContent(state) {
     const isAdmin = currentUser.role === 'admin';
     const profiles = state.hotspotProfiles || [];
     const users = state.hotspotUsers || [];
+    const activeProfiles = profiles.filter(p => p.active).length;
+    const onlineUsers = users.filter(u => u.sessionId).length;
+    const sharedTotal = profiles.reduce((sum, p) => sum + (Number(p.sharedUsers) || 0), 0);
+    const hotspotClients = (state.clients || []).filter(c => c.source === 'hotspot' && c.online).length;
     const tabs = [
         ['profiles', 'Jurusan / Class', profiles.length],
         ['users', 'Akun WiFi', users.filter(u => u.profileId && profiles.find(p=>p.id===u.profileId)).length],
@@ -1669,12 +1673,18 @@ function renderHotspotContent(state) {
                 <p>Manajemen jurusan, akun login WiFi, dan captive portal</p>
             </div>
         </div>
-        <div class="page-tabs" style="display:flex;gap:8px;margin-bottom:16px">
-            ${tabs.map(t => `<button class="btn ${hotspotTab===t[0]?'btn-primary':'btn-secondary'}" data-tab="${t[0]}">${t[1]} ${t[2]!==''?`<span class="nav-count">${t[2]}</span>`:''}</button>`).join('')}
+        <div class="inv-kpi">
+            <div class="stat-card"><div class="stat-top"><span>Jurusan / Class</span></div><strong class="stat-value">${profiles.length}</strong><span class="stat-foot">${activeProfiles} aktif · ${profiles.length - activeProfiles} nonaktif</span></div>
+            <div class="stat-card stat-sky"><div class="stat-top"><span>Akun WiFi</span></div><strong class="stat-value">${users.length}</strong><span class="stat-foot">${onlineUsers} sedang login</span></div>
+            <div class="stat-card stat-warning"><div class="stat-top"><span>Kuota Perangkat</span></div><strong class="stat-value">${sharedTotal}</strong><span class="stat-foot">total shared users</span></div>
+            <div class="stat-card stat-success"><div class="stat-top"><span>Hotspot Online</span></div><strong class="stat-value">${hotspotClients}</strong><span class="stat-foot">client tercatat aktif</span></div>
+        </div>
+        <div class="lab-tabs" role="tablist">
+            ${tabs.map(t => `<button class="lab-tab ${hotspotTab===t[0]?'active':''}" data-tab="${t[0]}" role="tab" aria-selected="${hotspotTab===t[0]}">${t[1]} ${t[2]!==''?`<span class="lab-tab-count">${t[2]}</span>`:''}</button>`).join('')}
         </div>
         <div id="hotspotBody"></div>
     `;
-    $$('.page-tabs [data-tab]').forEach(btn => btn.addEventListener('click', () => {
+    $$('.lab-tabs [data-tab]').forEach(btn => btn.addEventListener('click', () => {
         hotspotTab = btn.dataset.tab;
         renderHotspotContent(state);
     }));
@@ -1696,7 +1706,7 @@ function renderProfilesTab(state, body, isAdmin) {
                 ${isAdmin ? '<button class="btn btn-primary" id="btnAddProfile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 5v14M5 12h14"></path></svg> Tambah Jurusan</button>' : ''}
             </div>
             <div class="table-wrap">
-                <table class="table">
+                <table class="data-table">
                     <thead><tr><th>Jurusan</th><th>Prefix</th><th>Max Up</th><th>Max Down</th><th>Shared Users</th><th>Akun</th><th>Status</th>${isAdmin?'<th>Aksi</th>':''}</tr></thead>
                     <tbody>
                         ${profiles.map(p => `
@@ -1800,7 +1810,7 @@ function renderUsersTab(state, body, isAdmin) {
                 ${isAdmin ? '<button class="btn btn-primary" id="btnAddUser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 5v14M5 12h14"></path></svg> Tambah User</button>' : ''}
             </div>
             <div class="table-wrap">
-                <table class="table">
+                <table class="data-table">
                     <thead><tr><th>Username</th><th>Nama Lengkap</th><th>NIS</th><th>Jurusan</th><th>Bandwidth</th><th>Status Login</th><th>Aktif</th>${isAdmin?'<th>Aksi</th>':''}</tr></thead>
                     <tbody>
                         ${users.map(u=>{ const pr=prof(u.profileId); return `
