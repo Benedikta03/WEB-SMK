@@ -1,0 +1,7 @@
+0 7 * * 1-5 /usr/local/bin/pihole-group.sh on >> /home/pihole/pihole-group.log 2>&1
+0 15 * * 1-5 /usr/local/bin/pihole-group.sh off >> /home/pihole/pihole-group.log 2>&1
+* * * * * /home/pihole/venv/bin/python /home/pihole/pihole/violations.py 60 > /dev/null 2>&1; /usr/bin/python3 /home/pihole/pihole/alert.py check >> /home/pihole/alert.log 2>&1
+30 15 * * 1-5 /usr/bin/python3 /home/pihole/pihole/alert.py digest >> /home/pihole/alert.log 2>&1
+*/5 * * * * /usr/local/bin/pihole-group-sync.sh >> /home/pihole/pihole-group.log 2>&1
+@reboot sleep 90 && /usr/local/bin/pihole-group-sync.sh >> /home/pihole/pihole-group.log 2>&1
+* * * * * sleep 20; /home/pihole/venv/bin/python /home/pihole/pihole/autokick.py >> /home/pihole/autokick.log 2>&1

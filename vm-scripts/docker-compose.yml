@@ -1,0 +1,33 @@
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    network_mode: host
+    environment:
+      TZ: 'Asia/Jakarta'
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_dns_listeningMode: 'ALL'
+      FTLCONF_dns_upstreams: '1.1.1.1;8.8.8.8'
+      FTLCONF_database_DBinterval: '5'
+    volumes:
+      - './etc-pihole:/etc/pihole'
+    restart: unless-stopped
+
+
+  web:
+    build: ../WEB-SMK
+    container_name: web-smk
+    restart: unless-stopped
+    ports:
+      - "8098:8098"
+    env_file:
+      - ./web.env
+    environment:
+      PORT: "8098"
+      VIOLATIONS_FILE: /violations/violations.json
+      MT_HOST: 10.10.10.3
+      MT_USER: pihole-bot
+    volumes:
+      - ./web-data:/app/data
+      - ./web:/violations:ro
+      - ./certs:/app/certs:ro
