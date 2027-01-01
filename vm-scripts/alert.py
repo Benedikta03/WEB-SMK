@@ -8,6 +8,7 @@ WINDOW = int(os.environ.get("ALERT_WINDOW", 10))       # menit
 COOLDOWN = int(os.environ.get("ALERT_COOLDOWN", 5)) * 60
 INSTANT_CATS = {"malware"}
 SKIP = ("belum-login", "tidak dikenal")
+NOCOUNT = {"daftar-blokir"}  # iklan/pelacak: tercatat di web, tidak dihitung
 
 def env():
     d = {}
@@ -69,7 +70,7 @@ def check():
         kicks = json.load(open(HOME + "/autokick_state.json"))
     except Exception:
         kicks = {}
-    recent = [e for e in events if e.get("ts", 0) >= now - WINDOW * 60 and not e["akun"].startswith(SKIP)
+    recent = [e for e in events if e.get("ts", 0) >= now - WINDOW * 60 and not e["akun"].startswith(SKIP) and e.get("kategori") not in NOCOUNT
               and e.get("ts", 0) > kicks.get(e["akun"], {}).get("last_kick", 0)]
     per = {}
     for e in recent:
@@ -91,7 +92,7 @@ def digest():
     events = json.load(open(out))["peristiwa"]
     per = {}
     for e in events:
-        if e["akun"].startswith(SKIP):
+        if e["akun"].startswith(SKIP) or e.get("kategori") in NOCOUNT:
             continue
         per.setdefault(e["akun"], {})
         per[e["akun"]][e["kategori"]] = per[e["akun"]].get(e["kategori"], 0) + 1

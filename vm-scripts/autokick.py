@@ -12,6 +12,7 @@ THRESH = int(os.environ.get("KICK_THRESH", "15"))      # peristiwa
 WINDOW = int(os.environ.get("KICK_WINDOW", "10")) * 60  # detik
 SKIP = {s for s in os.environ.get("KICK_SKIP", "").split(",") if s}
 DRY = os.environ.get("DRY") == "1"
+NOCOUNT = {"daftar-blokir"}  # iklan/pelacak: tidak dihitung
 NOW = int(os.environ.get("NOW_TS", time.time()))
 
 def load_env(path):
@@ -70,7 +71,7 @@ def main():
     count = {}
     for ev in data.get("peristiwa", []):
         acc = ev.get("akun", "")
-        if not acc or acc.startswith("belum-login") or acc in SKIP:
+        if not acc or acc.startswith("belum-login") or acc in SKIP or ev.get("kategori") in NOCOUNT:
             continue
         ts = int(ev.get("ts", 0))
         # hanya peristiwa dalam jendela DAN setelah kick terakhir akun itu
